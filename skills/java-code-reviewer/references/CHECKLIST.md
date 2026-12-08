@@ -1,6 +1,6 @@
 # Code Review Checklist
 
-Detailed review rules organized by priority. Reference this during Phase 2 analysis.
+Detailed review rules organized by priority. Canonical cross-skill standards live in [SHARED_JAVA_CODING.md](SHARED_JAVA_CODING.md) and [SHARED_JAVA_TESTING.md](SHARED_JAVA_TESTING.md). Reference this during Phase 2 analysis.
 
 ---
 
@@ -20,9 +20,9 @@ Detailed review rules organized by priority. Reference this during Phase 2 analy
 // BAD
 String query = "SELECT * FROM users WHERE id = " + userId;
 
-// GOOD
-@Query("SELECT u FROM User u WHERE u.id = :id")
-User findById(@Param("id") Long id);
+// GOOD — parameterized custom query (built-in findById(Long) already returns Optional<User>)
+@Query("SELECT u FROM User u WHERE u.email = :email")
+Optional<User> findByEmail(@Param("email") String email);
 ```
 
 ---
@@ -65,7 +65,7 @@ User findById(@Param("id") Long id);
 |-----------|-------|----------|
 | Concrete dependencies | `new ConcreteClass()` in service | MAJOR |
 | Field injection | `@Autowired` on fields | CRITICAL |
-| Missing abstraction | Depending on implementation, not interface | MAJOR |
+| Missing abstraction | Depending on concrete class at architectural boundary instead of interface | MAJOR |
 
 ### Composition over Inheritance
 
@@ -74,7 +74,7 @@ User findById(@Param("id") Long id);
 | Deep inheritance | Subclass chain > 1 level, or `extends` used to reuse/vary behavior rather than model an is-a relationship | MAJOR |
 | Fragile base class | Subclass depends on base class internals | MAJOR |
 
-See [references/PATTERNS.md](references/PATTERNS.md) for the full Deep Inheritance / Composition example.
+See [PATTERNS.md](PATTERNS.md) for the full Deep Inheritance / Composition example.
 
 ### Feature Envy & Primitive Obsession
 
@@ -83,13 +83,13 @@ See [references/PATTERNS.md](references/PATTERNS.md) for the full Deep Inheritan
 | Feature envy | Method operates mostly on another class's data instead of its own | MAJOR |
 | Primitive obsession | 3+ unrelated primitive parameters representing a single domain concept | MINOR |
 
-See [references/PATTERNS.md](references/PATTERNS.md) for the full Feature Envy / Primitive Obsession examples.
+See [PATTERNS.md](PATTERNS.md) for the full Feature Envy / Primitive Obsession examples.
 
 ### KISS & YAGNI (Over-Engineering)
 
 | Violation | Check | Severity |
 |-----------|-------|----------|
-| Speculative generality | Interface with exactly one implementation and no documented extension plan | MAJOR |
+| Speculative generality | Internal non-boundary interface with a single implementation and no extension plan (architectural boundary ports like `*Service` are exempt) | MAJOR |
 | Unused variability | Configuration flags/parameters not exercised by any current requirement | MINOR |
 | Unnecessary abstraction | Extra wrapper/factory layer for a single code path | MINOR |
 
@@ -163,7 +163,7 @@ public List<Item> getItems() {
 }
 ```
 
-Also flag Law of Demeter violations (`a.getB().getC().getD()` call chains) — see [references/PATTERNS.md](references/PATTERNS.md).
+Also flag Law of Demeter violations (`a.getB().getC().getD()` call chains) — see [PATTERNS.md](PATTERNS.md).
 
 ---
 
@@ -192,18 +192,22 @@ public class UserController {
 
 ### Exception Handling
 
-Flag generic `catch (Exception e)` and empty catch blocks; require a specific exception type plus SLF4J error logging. See [references/PATTERNS.md](references/PATTERNS.md) "Swallowing Exceptions" for the full example and architectural implication.
+Flag generic `catch (Exception e)` and empty catch blocks; require a specific exception type plus SLF4J error logging. See [PATTERNS.md](PATTERNS.md) "Swallowing Exceptions" for the full example and architectural implication.
 
-### Static Imports
+### Static Import Policy (Consistency-First)
+
+- Default for new classes/tests: avoid static imports and qualify calls explicitly.
+- Existing classes/tests: if the file already uses explicit (non-wildcard) static imports consistently, match its convention rather than mixing styles.
+- Always flag wildcard static imports (`import static ...*`) and mixed qualified/static-imported styles within the same file as `[MAJOR]`.
 
 ```java
-// BAD
+// BAD - wildcard static imports
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-// GOOD - In production code
+// GOOD - default explicit qualification in new code
 Assertions.assertEquals(expected, actual);
-Mockito.when(mock.method()).thenReturn(value);
+Mockito.doReturn(value).when(mock).method();
 ```
 
 ---
@@ -235,8 +239,8 @@ verify(repository).save(user); // Reference mutation bug
 
 // GOOD - ArgumentCaptor
 ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-verify(repository).save(captor.capture());
-assertThat(captor.getValue().getName()).isEqualTo("test");
+Mockito.verify(repository).save(captor.capture());
+Assertions.assertThat(captor.getValue().getName()).isEqualTo("test");
 ```
 
 ### Output Reference Sharing (Self-Comparison Pitfall)
@@ -246,7 +250,7 @@ assertThat(captor.getValue().getName()).isEqualTo("test");
 ResponseDto expectedResponse = ResponseDto.builder().id("1001").status("ACTIVE").build();
 Mockito.doReturn(expectedResponse).when(mapper).toDto(Mockito.any());
 ResponseDto result = service.process("1001");
-assertThat(result).usingRecursiveComparison().isEqualTo(expectedResponse); // passes even if result is mutated
+Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(expectedResponse); // passes even if result is mutated
 
 // GOOD - independent instances for stub return value and assertion expectation
 ResponseDto mockResponse = ResponseDto.builder().id("1001").status("ACTIVE").build();

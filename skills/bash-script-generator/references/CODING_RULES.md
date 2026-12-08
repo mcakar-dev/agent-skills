@@ -1,6 +1,6 @@
 # Bash Coding Rules
 
-Production-ready patterns and anti-patterns for Bash scripts. Reference this during Phase 2 (Green Phase) and Phase 5 (Self-Review).
+Production-ready patterns and anti-patterns for Bash scripts. Canonical cross-skill rules live in [SHARED_BASH_STANDARDS.md](SHARED_BASH_STANDARDS.md). Reference this during Phase 2 (Green Phase) and Phase 5 (Self-Review).
 
 ---
 
@@ -53,7 +53,8 @@ parse_args() {
 ### Standard logging functions
 
 ```bash
-readonly LOG_PREFIX="[$(basename "${BASH_SOURCE[0]}")]"
+LOG_PREFIX="[$(basename "${BASH_SOURCE[0]}")]"
+readonly LOG_PREFIX
 
 log_info()  { echo "${LOG_PREFIX} INFO:  $*" >&2; }
 log_warn()  { echo "${LOG_PREFIX} WARN:  $*" >&2; }
@@ -187,15 +188,18 @@ cmd+=("$url")
 ### Temp file pattern
 
 ```bash
-readonly TMP_DIR="$(mktemp -d)"
+TMP_DIR="$(mktemp -d)"
+readonly TMP_DIR
 
 cleanup() {
     rm -rf "$TMP_DIR" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-# Usage
-local work_file="${TMP_DIR}/work.txt"
+process_with_temp() {
+    local work_file="${TMP_DIR}/work.txt"
+    printf '%s\n' "data" > "$work_file"
+}
 ```
 
 ### Rules

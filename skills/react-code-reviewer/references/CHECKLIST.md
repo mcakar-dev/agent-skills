@@ -33,12 +33,16 @@ const UserContent = ({ htmlContent }: { htmlContent: string }) => (
 
 ### Secret detection
 
-```tsx
-// BAD — secret in source code
-const API_KEY = 'sk-abc123secret';
+`VITE_*`, `NEXT_PUBLIC_*`, and `REACT_APP_*` environment variables are embedded in the public client JS bundle — use them **only** for non-secret public configuration (e.g., API base URLs), never for private API secrets.
 
-// GOOD — environment variable (never committed)
-const API_KEY = import.meta.env.VITE_API_KEY;
+```tsx
+// BAD — private API secret exposed in client source/bundle
+const STRIPE_SECRET_KEY = 'sk-abc123secret';
+const ALSO_EXPOSED = import.meta.env.VITE_STRIPE_SECRET_KEY; // still public in bundle!
+
+// GOOD — keep secrets on backend/BFF proxy; expose only public config to client
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const response = await fetch(`${API_BASE_URL}/api/payments/intent`, { method: 'POST' });
 ```
 
 ---
@@ -168,26 +172,28 @@ items.map((item, index) => <Item key={index} />);
 items.map(item => <Item key={item.id} />);
 ```
 
-### Unnecessary Re-renders
+### Unnecessary Re-renders (Targeted Memoization)
+
+> Avoid premature memoization on trivial components; apply `React.memo`, `useCallback`, and `useMemo` when stabilizing props passed to memoized subtrees, stabilizing `useEffect` dependencies, or guarding expensive computations (projects using React 19 Compiler handle this automatically).
 
 | Violation | Check |
 |-----------|-------|
-| Missing `React.memo` | Pure component without memoization receiving stable props |
-| Missing `useCallback` | Handler function passed as prop, recreated every render |
-| Missing `useMemo` | Expensive computation inside component body without memoization |
-| Inline object/array in JSX | `<Component config={{ size: 'lg' }} />` creates new reference every render |
+| Missing `React.memo` on heavy subtree | Expensive list/chart component re-rendering frequently with identical props |
+| Unstable `useCallback` | Handler passed to a `React.memo` child or `useEffect` deps, recreated every render |
+| Missing `useMemo` | Expensive calculation or derived object used in `useEffect` deps without memoization |
+| Inline object/array prop on memoized child | `<MemoizedChart config={{ size: 'lg' }} />` defeats `React.memo` |
 
 ```tsx
-// BAD — new function reference every render
+// BAD — new function reference defeats React.memo on HeavyChild
 const Parent = () => {
-  const handleClick = () => doSomething(); // recreated on every render
-  return <Child onClick={handleClick} />;
+  const handleClick = () => doSomething();
+  return <MemoizedHeavyChild onClick={handleClick} />;
 };
 
-// GOOD
+// GOOD — stabilized callback for memoized child
 const Parent = () => {
   const handleClick = useCallback(() => doSomething(), []);
-  return <Child onClick={handleClick} />;
+  return <MemoizedHeavyChild onClick={handleClick} />;
 };
 ```
 
@@ -197,8 +203,14 @@ const Parent = () => {
 // BAD — heavy component always imported eagerly
 import HeavyChart from './HeavyChart';
 
-// GOOD — lazy load on demand
+// GOOD — lazy load on demand with Suspense boundary
 const HeavyChart = React.lazy(() => import('./HeavyChart'));
+
+const Dashboard = () => (
+  <React.Suspense fallback={<LoadingSpinner />}>
+    <HeavyChart />
+  </React.Suspense>
+);
 ```
 
 ---
@@ -308,14 +320,14 @@ const ROLE_ADMIN = 'admin' as const;
 
 ### Naming Convention
 
-Use `given_when_then` format:
+Follow the project's established test naming style; default to descriptive behavior-first names for Jest/Vitest:
 
 ```tsx
-// BAD
+// BAD — vague or implementation-coupled
 test('renders button', () => { ... });
 
-// GOOD
-test('givenDisabledProp_whenRendered_thenButtonIsNotClickable', () => { ... });
+// GOOD — clear behavior-focused description
+test('disables submit button when disabled prop is true', () => { ... });
 ```
 
 ### Test Behavior, Not Implementation

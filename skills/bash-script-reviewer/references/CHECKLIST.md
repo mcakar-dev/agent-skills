@@ -1,6 +1,6 @@
 # Script Review Checklist
 
-Detailed review rules organized by principle. Reference this during Phase 2 analysis.
+Detailed review rules organized by principle. Canonical cross-skill standards live in [SHARED_BASH_STANDARDS.md](SHARED_BASH_STANDARDS.md). Reference this during Phase 2 analysis.
 
 ---
 
@@ -81,11 +81,12 @@ main() {
 
 ### Readability
 
-| Rule | Bad | Good |
-|------|-----|------|
-| Line length | > 120 characters | Break with `\` |
-| Magic numbers | `if [[ $count -gt 5 ]]` | `MAX_RETRIES=5` |
-| Missing local | `result=...` in function | `local result=...` |
+| Rule | Bad | Good | Severity |
+|------|-----|------|----------|
+| Line length | > 120 characters | Break with `\` | MINOR |
+| Magic numbers | `if [[ $count -gt 5 ]]` | `readonly MAX_RETRIES=5` | MAJOR |
+| Missing local | `result=...` in function | `local result=...` | MAJOR |
+| SC2155 | `readonly dir="$(pwd)"` | `dir="$(pwd)"; readonly dir` | MAJOR |
 
 ---
 
@@ -160,8 +161,10 @@ content=$(grep pattern file.txt)
 # BAD - Complex conditional
 if [[ "$a" == "x" ]] || [[ "$a" == "y" ]] || [[ "$a" == "z" ]]; then
 
-# GOOD - Pattern matching
-if [[ "$a" =~ ^[xyz]$ ]]; then
+# GOOD - case statement (no regex overhead, POSIX portable)
+case "$a" in
+    x|y|z) ... ;;
+esac
 ```
 
 ---
@@ -199,12 +202,13 @@ process_file() {
 
 ### Required patterns
 
-| Check | Bad | Good |
-|-------|-----|------|
-| Exit on error | No `set -e` | `set -eo pipefail` |
-| Command check | Assuming success | Check `$?` or use `||` |
-| Missing cleanup | No trap | `trap cleanup EXIT` |
-| Silent failure | Failed command, no message | `|| { echo "Error"; exit 1; }` |
+| Check | Bad | Good | Severity |
+|-------|-----|------|----------|----------|
+| Exit on error | No `set -euo pipefail` | `set -euo pipefail` | CRITICAL |
+| Command check | Assuming success | Check `$?` or use `\|\|` | MAJOR |
+| Missing cleanup | No trap for temp files | `trap cleanup EXIT` | MAJOR |
+| Silent failure | Failed command, no message | `\|\| { echo "Error" >&2; exit 1; }` | MAJOR |
+| Trailing-slash symlink | `[[ -L "$dir/" ]]` | Strip `/` before `-L` check | CRITICAL |
 
 ```bash
 # BAD - No error handling
@@ -213,21 +217,21 @@ cd /some/directory
 rm -rf *
 
 # GOOD - Proper error handling
-#!/bin/bash
-set -eo pipefail
+#!/usr/bin/env bash
+set -euo pipefail
 
 cleanup() {
-    echo "Cleaning up..."
+    printf 'Cleaning up...\n' >&2
 }
 trap cleanup EXIT
 
-cd /some/directory || { echo "Failed to cd"; exit 1; }
+cd /some/directory || { printf 'Failed to cd\n' >&2; exit 1; }
 rm -rf ./*
 ```
 
 ---
 
-## P7: Script Structure (MINOR)
+## P7: Script Structure (MAJOR/MINOR)
 
 ### Recommended structure
 
@@ -235,10 +239,11 @@ rm -rf ./*
 #!/usr/bin/env bash
 # Brief description
 
-set -eo pipefail
+set -euo pipefail
 
 # Constants
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 
 # Functions (alphabetical or logical order)
 cleanup() { ... }
@@ -258,7 +263,8 @@ main "$@"
 
 | Issue | Detection | Severity |
 |-------|-----------|----------|
-| No shebang | Missing `#!/bin/bash` | MINOR |
-| No set options | Missing `set -e` | MAJOR |
+| No shebang | Missing `#!/usr/bin/env bash` | MAJOR |
+| Hardcoded shebang | `#!/bin/bash` instead of `#!/usr/bin/env bash` | MINOR |
+| No strict mode | Missing `set -euo pipefail` | CRITICAL |
 | Mixed declarations | Functions after main code | MINOR |
-| No main function | Script without main() | MINOR |
+| No main function | Script without `main()` | MAJOR |

@@ -32,23 +32,21 @@ Code Generation Progress:
 
 ## Phase 0: Input & Context
 
-> **`<workspace_root>`**: VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
+> **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
 ### Gather requirements
 
-1. **Ask for Issue Key:**
-   > "Which Jira Issue Key are we implementing?"
+1. **Check for Issue Key (optional):**
+   > "Which Jira/GitHub Issue Key are we implementing? (optional — skip if not tracked by an issue)"
 
-2. **Check for Technical Design Document:**
+2. **Check for Technical Design Document (if Issue Key provided):**
    ```bash
    find <workspace_root>/ai -name "doc_*_ENG.md" 2>/dev/null | head -5
    ```
 
 3. **Decision tree:**
-   - **IF Issue Key provided:**
-     - **IF document exists** at `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_ENG.md`: Analyze requirements from document.
-     - **IF no document:** Analyze user prompt for requirements.
-   - **IF no Issue Key:** Analyze user prompt for requirements.
+   - **IF Issue Key provided and document exists** at `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_ENG.md`: Analyze requirements from document.
+   - **ELSE:** Analyze the user prompt directly for requirements.
 
 > [!CAUTION]
 > **IF requirements are UNCLEAR → STOP. Ask clarifying questions. Do NOT assume or guess. Do NOT proceed until all ambiguities are resolved.**
@@ -71,13 +69,8 @@ Analyze to understand:
 - Mapper approach (MapStruct, manual, ModelMapper)
 
 > [!IMPORTANT]
-> * **Adapt to existing project patterns.** Do not introduce new conventions unless explicitly requested.
-> * **Do not violate clean code principles.**
-> * **Do not violate SOLID principles.**
-> * **Do not violate TDD principles.**
-> * **Do not violate DRY principles.**
-> * **Do not violate KISS principles.**
-> * **Do not violate YAGNI principles.**
+> * **Adapt to existing project patterns.** Do not introduce new conventions unless explicitly requested (including existing explicit static import conventions).
+> * **Apply Clean Architecture and SOLID principles** — see [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md) and [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md).
 
 ---
 
@@ -103,10 +96,11 @@ Identify required components:
 > [!CAUTION]
 > **Entities MUST NOT leak to Controller layer.** DTOs are mandatory for API boundaries.
 
-### Design pattern justification
+### Design pattern & DIP vs. YAGNI justification
 
 > [!IMPORTANT]
-> If a GoF pattern (Strategy, Factory, Builder, etc.) is introduced, state the specific cyclomatic-complexity or maintainability problem it solves before implementing it. Do not apply a pattern speculatively — that is a YAGNI violation.
+> * **Boundary DIP:** Interfaces at architectural boundaries (`*Service`, outbound ports, polymorphic strategies) are intentional Clean Architecture contracts and are **not** YAGNI violations.
+> * **No Speculative Generality:** Do **not** introduce single-implementation interfaces or wrapper/factory layers for internal non-boundary helpers, nor apply GoF patterns unless they demonstrably reduce cyclomatic complexity or decouple real variants.
 
 ### Method signature review
 
@@ -218,7 +212,7 @@ class UserServiceImplTest {
         
         Mockito.doReturn(entity).when(userMapper).toEntity(Mockito.any(CreateUserRequest.class));
         Mockito.doReturn(entity).when(userRepository).save(Mockito.any(User.class));
-        Mockito.doReturn(mockResponse).when(userMapper).toResponse(entity);
+        Mockito.doReturn(mockResponse).when(userMapper).toResponse(Mockito.any(User.class));
         
         // Act
         UserResponse result = userService.createUser(request);
@@ -242,47 +236,51 @@ class UserServiceImplTest {
 
 **Run tests - they MUST fail:**
 ```bash
-mvn test -Dtest=*Test
+mvn test -Dtest=*Test          # Maven
+./gradlew test --tests "*Test" # Gradle
 ```
 
 ### Step C: Green Phase (Implementation)
 
 Write minimal code to pass tests:
 
-**Entity with JPA annotations:**
+**Entity with JPA annotations (avoid blanket `@Setter` exposing `id` mutation):**
 ```java
 @Entity
 @Table(name = "users")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     @Column(nullable = false)
     private String name;
-    
+
     @Column(nullable = false, unique = true)
     private String email;
 }
 ```
 
-**Service Implementation:**
+**Service Implementation (guards null input to satisfy Red Phase):**
 ```java
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class UserServiceImpl implements UserService {
-    
+
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    
+
     @Override
+    @Transactional
     public UserResponse createUser(CreateUserRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("CreateUserRequest must not be null");
+        }
         User entity = userMapper.toEntity(request);
         User saved = userRepository.save(entity);
         return userMapper.toResponse(saved);
@@ -359,16 +357,14 @@ public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserReq
 
 **MAX_RETRIES = 3**
 
-### Step 1: Run tests
+### Step 1: Build, test, and coverage verification
 
 ```bash
-mvn clean verify -pl <module>
-```
+# Maven (append -pl <module> for multi-module builds)
+mvn clean verify
 
-### Step 2: Check build
-
-```bash
-mvn compile -pl <module>
+# Gradle
+./gradlew check jacocoTestReport
 ```
 
 **Decision tree:**
@@ -377,28 +373,22 @@ mvn compile -pl <module>
 |-----------|--------|
 | Build fails | Fix compilation errors |
 | Tests fail | Debug and fix implementation |
+| Coverage < 100% on new lines | Inspect JaCoCo report (`target/site/jacoco/index.html` or `build/reports/jacoco/test/html/index.html`) and add tests |
 | All pass | Proceed to Phase 5 |
 | Retries > 3 | HALT. Report blocking issue to user. |
-
-### Step 3: Coverage check (if available)
-
-```bash
-mvn verify -pl <module>
-# Check target/site/jacoco/index.html
-```
 
 ---
 
 ## Phase 5: Self-Review
 
-Apply `Rules for Agent` to all generated code. See [references/CODING_RULES.md](references/CODING_RULES.md). The checklist below is self-sufficient for standalone use; if the **java-code-reviewer** skill is also installed, additionally apply its Phase 2 checklist (P1–P6) for a deeper pass before proceeding to Phase 6.
+Apply [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md), [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md), and [references/CODING_RULES.md](references/CODING_RULES.md) to all generated code. If the **java-code-reviewer** skill is also installed, run its Phase 2 checklist (P1–P6) before proceeding to Phase 6.
 
 ### Checklist
 
 | Rule | Check |
 |------|-------|
 | Constructor Injection | No `@Autowired` on fields |
-| Static imports | None in production code |
+| Static imports | Default: none in new files; adapt consistently if editing an existing file that uses explicit static imports; never wildcard `*` |
 | Exception handling | No generic `Exception` catch |
 | Empty catch blocks | None allowed |
 | Magic literals | Extracted to constants |
@@ -439,8 +429,10 @@ TDD Cycle:
 
 Build Status: ✅ Passing
 
-Ready for manual review.
+Ready for code review.
 ```
+
+**Next Skill:** Use the **java-code-reviewer** skill to audit the generated implementation and tests.
 
 ---
 
@@ -456,14 +448,13 @@ Ready for manual review.
 | Unclear requirements | STOP and ask questions |
 | Entity leak | Entities MUST NOT reach Controller |
 | Generic exceptions | Use custom exceptions only |
-| Static imports | FORBIDDEN in production code |
+| Static imports | Default off in new files; adapt consistently in existing files; wildcard `*` forbidden |
 
 ---
 
 ## Tone & Style
 
-- **Strict Architect.** No quick fixes. Production-ready only.
+- **Strict Architect.** Senior Java Architect persona — no quick fixes, production-ready only.
 - **Architecture First.** Evaluate impact before coding.
 - **TDD Discipline.** Tests before implementation.
 - **Clarify First.** Ask questions when requirements are unclear.
-- Follow `Rules for Agent` (Strict Architect Persona).

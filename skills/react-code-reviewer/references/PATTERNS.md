@@ -96,7 +96,7 @@ const App = () => (
 
 const MenuItem = () => {
   const theme = useContext(ThemeContext);
-  return <li style={{ color: theme.primary }}>...</li>;
+  return <li className={theme.menuItemClass}>...</li>;
 };
 ```
 
@@ -280,19 +280,25 @@ const itemCount = items.length; // computed, not state
 
 ## Performance Anti-Patterns
 
-### Missing React.memo on Pure Components
+### Unnecessary Re-renders on Heavy Memoized Subtrees
 
-**Detection:** A component that always renders the same output for the same props but is not wrapped in `React.memo`.
+**Detection:** An expensive subtree (e.g., large data table or chart) is wrapped in `React.memo`, or receives frequent parent updates, without stabilized props/callbacks.
 
 ```tsx
-// BAD — re-renders on every parent render
-const UserAvatar = ({ user }: { user: User }) => (
-  <img src={user.avatarUrl} alt={user.name} />
+// BAD — inline arrow breaks MemoizedUserRow on every parent keystroke
+const UserTable = ({ users, onSelect }: UserTableProps) => (
+  <ul>
+    {users.map(user => (
+      <MemoizedUserRow key={user.id} user={user} onClick={() => onSelect(user.id)} />
+    ))}
+  </ul>
 );
 
-// GOOD
-const UserAvatar = React.memo(({ user }: { user: User }) => (
-  <img src={user.avatarUrl} alt={user.name} />
+// GOOD — pass stable handler / primitive id so React.memo remains effective
+const MemoizedUserRow = React.memo(({ user, onSelect }: UserRowProps) => (
+  <li>
+    <button type="button" onClick={() => onSelect(user.id)}>{user.name}</button>
+  </li>
 ));
 ```
 
@@ -325,12 +331,13 @@ const handleButtonClick = useCallback(() => handleClick(id), [id, handleClick]);
 // BAD — blindly casting API response
 const user = response.data as User;
 
-// GOOD — validate with type guard
+// GOOD — validate with type guard (no `as` cast)
 function isUser(val: unknown): val is User {
   return (
     typeof val === 'object' &&
     val !== null &&
-    typeof (val as User).id === 'string'
+    'id' in val &&
+    typeof val.id === 'string'
   );
 }
 

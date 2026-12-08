@@ -7,7 +7,7 @@
 
 <BODY>
 
-Refs: <ISSUE_KEY>
+[Refs: <ISSUE_KEY>]
 <ADDITIONAL_FOOTER>
 ```
 
@@ -19,7 +19,7 @@ Refs: <ISSUE_KEY>
 | `[SCOPE]` | Affected component/module in parentheses | No |
 | `<DESCRIPTION>` | Short summary in imperative mood | Yes |
 | `<BODY>` | Detailed explanation (what and why) | No |
-| `<ISSUE_KEY>` | Jira/GitHub issue key (extracted from branch or user input) | **Yes** |
+| `<ISSUE_KEY>` | Jira/GitHub issue key (when tracked by an issue) | No |
 | `<ADDITIONAL_FOOTER>` | Breaking changes, co-authors, etc. | No |
 
 ---

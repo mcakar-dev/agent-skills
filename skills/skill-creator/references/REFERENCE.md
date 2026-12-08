@@ -1,6 +1,6 @@
 # Agent Skills Specification Reference
 
-Technical reference for the Agent Skills format.
+Technical reference for authoring compliant Agent Skills (`agentskills.io`).
 
 ---
 
@@ -10,132 +10,83 @@ Technical reference for the Agent Skills format.
 
 | Field | Type | Constraints |
 |-------|------|-------------|
-| `name` | string | 1-64 chars, lowercase alphanumeric + hyphens, no `--`, no leading/trailing `-` |
-| `description` | string | 1-1024 chars, non-empty, describes what + when |
+| `name` | string | 1–64 chars, lowercase alphanumeric + single hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), matches directory name |
+| `description` | string | 1–1024 chars, non-empty, third person, states WHAT + WHEN, no raw XML tags |
 
 ### Optional Fields
 
 | Field | Type | Constraints |
 |-------|------|-------------|
-| `license` | string | License name or file reference |
-| `compatibility` | string | 1-500 chars, environment requirements |
-| `metadata` | map | Key-value pairs for custom properties |
-| `allowed-tools` | string | Space-delimited tool list (experimental) |
+| `license` | string | SPDX license identifier or bundled license file reference |
+| `compatibility` | string | 1–500 chars, runtime/tool/network prerequisites |
+| `metadata` | map | String key-value pairs (e.g., `author`, `version`) |
+| `allowed-tools` | string | Space-delimited list of pre-approved tools (experimental) |
 
 ---
 
-## Name Validation Rules
+## Name & Triggering Rules
 
-```
-Valid:
+```text
+Valid names:
   ^[a-z0-9]+(-[a-z0-9]+)*$
-  
-  ✓ pdf-processing
-  ✓ code-review
-  ✓ analyzing-data-v2
-  ✓ my123skill
-  
-Invalid:
+  ✓ java-code-reviewer
+  ✓ commit-message-generator
+  ✓ processing-pdfs
+
+Invalid names:
   ✗ PDF-Processing     (uppercase)
-  ✗ -pdf               (leading hyphen)
-  ✗ pdf-               (trailing hyphen)
+  ✗ -pdf / pdf-        (leading/trailing hyphen)
   ✗ pdf--processing    (consecutive hyphens)
-  ✗ my skill           (space)
   ✗ my_skill           (underscore)
+  ✗ claude-helper      (reserved word: anthropic / claude)
 ```
+
+### Triggering Discipline (`description`)
+- Include concrete keywords, file types, and user intents.
+- Avoid vague descriptions (`Helps with files`) and over-broad triggers (`Use for any coding task`).
+- Never include raw XML tags inside `description`.
 
 ---
 
-## Directory Structure
+## Directory Structure & Token Budget
 
-### Required
-```
+```text
 skill-name/
-└── SKILL.md          # Must exist, must have valid frontmatter
+├── SKILL.md          # Required: frontmatter + concise workflow (<= 500 lines)
+├── references/       # Optional: detailed docs loaded on demand
+├── assets/           # Optional: templates and static resources
+└── scripts/          # Optional: executable helper scripts
 ```
 
-### Optional Directories
-
-| Directory | Purpose | Loading |
-|-----------|---------|---------|
-| `scripts/` | Executable code | Executed on-demand |
-| `references/` | Documentation | Read on-demand |
-| `assets/` | Templates, resources | Read on-demand |
+| Component | Budget | Loading Level |
+|-----------|--------|---------------|
+| Frontmatter (`name` + `description`) | ~100 tokens | Level 1 — Startup discovery |
+| `SKILL.md` body | ≤ 500 lines (< 5000 tokens) | Level 2 — Skill activation |
+| `references/`, `assets/`, `scripts/` | Variable | Level 3 — Loaded/executed on demand |
 
 ---
 
-## Token Budget Guidelines
+## Authoring Integrity Rules
 
-| Component | Budget | Notes |
-|-----------|--------|-------|
-| Metadata | ~100 tokens | Loaded at startup for all skills |
-| SKILL.md body | <5000 tokens | Loaded when skill activates |
-| Reference files | Variable | Loaded only when referenced |
-
-**Recommendation:** Keep SKILL.md under 500 lines.
+1. **No Orphan Supporting Files:** Every file inside `references/`, `assets/`, or `scripts/` must be referenced from `SKILL.md` (directly or transitively).
+2. **No Empty Directories & No Non-Standard Subdirectories:** Only create `references/`, `assets/`, `scripts/` when needed. Never keep `.DS_Store` files.
+3. **Balanced Nested Fences:** When showing a Markdown document containing fenced code blocks, wrap the outer block with 4 backticks (```` ````markdown ````) instead of 3.
+4. **Cross-Skill Standards (SSoT):** Place shared rules in `shared/` and distribute via `./scripts/sync-shared.sh` rather than duplicating diverging copies across skills.
+5. **Open-Source Portability:** Keep instructions free of private rulesets, internal company/product identifiers, or personal usernames.
 
 ---
 
-## File Reference Syntax
+## Validation Commands
 
-Use relative paths from skill root:
-
-```markdown
-See [FORMS.md](references/FORMS.md) for details.
-Run: python scripts/helper.py
-```
-
-**Rules:**
-- One level deep maximum
-- Always use forward slashes
-- Reference files by relative path
-
----
-
-## Progressive Disclosure Levels
-
-```
-Level 1: Discovery (startup)
-├── name
-└── description
-
-Level 2: Activation (skill triggered)
-└── Full SKILL.md body
-
-Level 3: Execution (as needed)
-├── references/*.md
-├── scripts/*.py
-└── assets/*
-```
-
----
-
-## Reserved Words
-
-Cannot use in `name` field:
-- `anthropic`
-- `claude`
-
----
-
-## Validation
-
-Validate with skills-ref library:
 ```bash
-skills-ref validate ./my-skill
+# Repository validator (frontmatter, lines, links, orphans, fences, hygiene, leaks, shared sync)
+bash scripts/validate-skills.sh --skill <skill-name>
+
+# Official reference validator
+skills-ref validate ./<skill-name>
 ```
-
-Checks:
-- Frontmatter syntax
-- Name constraints
-- Description presence
-- Directory name match
-
----
 
 ## External References
 
 - [Agent Skills Specification](https://agentskills.io/specification)
-- [Best Practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)
-- [GitHub Examples](https://github.com/anthropics/skills)
-- [Validation Library](https://github.com/agentskills/agentskills/tree/main/skills-ref)
+- [Validation Library (`skills-ref`)](https://github.com/agentskills/agentskills/tree/main/skills-ref)

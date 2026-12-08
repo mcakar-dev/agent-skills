@@ -1,5 +1,7 @@
 # Java Code Generation Checklist
 
+Canonical cross-skill rules live in [SHARED_JAVA_TESTING.md](SHARED_JAVA_TESTING.md) and [SHARED_JAVA_CODING.md](SHARED_JAVA_CODING.md).
+
 ## Testing Patterns
 
 ### Test class setup
@@ -370,4 +372,4 @@ public class UserNotFoundException extends RuntimeException {
 | **O**CP | Uses interfaces? Strategy pattern for variants? |
 | **L**SP | Subtypes fully substitutable? |
 | **I**SP | Interface focused? No unused methods? |
-| **D**IP | Depends on abstractions? No `new Service()`? |
+| **D**IP | Depends on abstractions at architectural boundaries? No `new Service()`? |

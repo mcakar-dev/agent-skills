@@ -33,7 +33,7 @@ Code Review Progress:
 ## Phase 0: Check Input
 
 1. Check if the user provided specific file(s) or code to review.
-2. **IF specific input provided:** Skip Phase 1, proceed to Phase 2.
+2. **IF specific input provided:** Read the file(s) directly (and optionally inspect `git diff --staged <path>` / `git diff <path>` if reviewing only changes), then proceed to Phase 2.
 3. **IF no input:** Proceed to Phase 1.
 
 ---
@@ -48,11 +48,8 @@ git diff --staged --name-only
 
 **Decision tree:**
 - **IF files found:** Proceed with `git diff --staged`.
-- **IF empty:** Check for unstaged changes:
-  ```bash
-  git diff --name-only
-  ```
-  - **IF unstaged files found:** Notify the user — `"No staged changes found. Reviewing unstaged changes instead. Stage your changes (git add) to restrict the review scope."` — then proceed with `git diff`.
+- **IF empty:** Check for unstaged changes (`git diff --name-only`) and untracked Java files (`git ls-files --others --exclude-standard -- "*.java"`):
+  - **IF unstaged/untracked files found:** Notify the user — `"No staged changes found. Reviewing unstaged/untracked changes instead. Stage your changes (git add) to restrict the review scope."` — then inspect `git diff` and/or the untracked files.
   - **IF both empty:** STOP. Output: `"No changes found. Please stage or modify files before requesting a review."`
 
 ### Retrieve diff
@@ -82,7 +79,7 @@ Ignore these patterns:
 
 ## Phase 2: Analysis
 
-Evaluate every change against these criteria. See [references/CHECKLIST.md](references/CHECKLIST.md) for detailed rules.
+Evaluate every change against [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md), [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md), and [references/CHECKLIST.md](references/CHECKLIST.md).
 
 ### Priority order
 
@@ -98,7 +95,7 @@ Evaluate every change against these criteria. See [references/CHECKLIST.md](refe
 | Rule | Violation | Severity |
 |------|-----------|----------|
 | Constructor Injection | `@Autowired` on fields | CRITICAL |
-| No static imports | `import static` in production | MAJOR |
+| Static import consistency | Wildcard `import static ...*` or mixed qualified/static style in the same file | MAJOR |
 | Exception handling | Catching generic `Exception` | MAJOR |
 | Empty catch blocks | `catch (Exception e) { }` | CRITICAL |
 | Missing final | Non-final injected dependencies | MINOR |
@@ -111,14 +108,12 @@ See [references/PATTERNS.md](references/PATTERNS.md) for common anti-patterns an
 
 ## Phase 3: Reporting
 
-**Do not summarize. Do not praise.** Output strictly in this format:
-
-Use template: [assets/review-template.md](assets/review-template.md)
+**No prose praise or conversational summary.** Output strictly using [assets/review-template.md](assets/review-template.md):
 
 ### Issue block format
 
 ```markdown
-**File:** `[Path/To/File.java]`
+### [Path/To/File.java]
 
 > **Code Under Review:**
 > ```java
@@ -156,25 +151,17 @@ Use template: [assets/review-template.md](assets/review-template.md)
 
 ## Phase 5: Output
 
-### Extract issue key
+### Extract issue key (optional for non-issue repos)
 
 1. Get branch name:
    ```bash
    git rev-parse --abbrev-ref HEAD
    ```
-2. Extract Jira key pattern (e.g., `ABC-1234`) from branch name.
-3. **IF no key found in branch:** Check the user's original request message for a Jira key pattern (`[A-Z]+-[0-9]+`).
-4. **IF still no key found:** Ask user to provide issue key.
+2. If not `HEAD` (detached state), search branch name and user prompt for Jira (`[A-Z]+-[0-9]+`) or GitHub (`#[0-9]+` / `issue-[0-9]+`) keys.
+3. **IF key found:** Save report to `<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md`.
+4. **IF no key found (or detached `HEAD`):** Ask the user whether to provide an issue key, save under `<workspace_root>/ai/local/review/review-<YYYY-MM-DD-HHmm>.md`, or output in chat only.
 
-### Create output file
-
-> **`<workspace_root>`**: VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
-
-```
-<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md
-```
-
-Example: `ai/EIN-1588/review/review-2026-01-29-0200.md`
+> **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
 ---
 
@@ -189,6 +176,7 @@ Would you like me to:
 1. Apply the CRITICAL fixes automatically?
 2. Generate Unit Tests for these changes? (invoke: **java-unit-test-writer** skill)
 3. Show detailed architectural implications?
+4. Generate a commit message once fixes are staged? (invoke: **commit-message-generator** skill)
 ```
 
 ---
@@ -209,7 +197,7 @@ Would you like me to:
 | Find | Severity |
 |------|----------|
 | `@Autowired` on field | CRITICAL |
-| `import static` | MAJOR |
+| `import static ...*` / mixed static import style | MAJOR |
 | `catch (Exception e)` | MAJOR |
 | Empty catch block | CRITICAL |
 | Magic number | MINOR |
@@ -222,4 +210,4 @@ Would you like me to:
 - **Radical Candor.** No fluff. No pleasantries. Go straight to flaws.
 - **Strict Technical Lead.** Do not use "Great job" or "Nice start."
 - **Teach on CRITICAL.** Explain architectural implications for every critical issue.
-- Follow `Rules for Agent` (Strict Architect Persona).
+- **Strict Architect Persona.** Prioritize security, performance, and SOLID maintainability.

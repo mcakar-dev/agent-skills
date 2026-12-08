@@ -45,19 +45,18 @@ class OrderServiceImplTest {
 
 ---
 
-## 3. No Static Imports
+## 3. Static Import Policy (Consistency-First)
 
-Static imports are forbidden in both production and test code for explicit origin clarity.
+- **New test files (default):** Avoid static imports and qualify calls explicitly (`Assertions.assertThat(...)`, `Mockito.doReturn(...)`, `Mockito.verify(...)`, `Mockito.any(...)`) to prevent JUnit/AssertJ/Hamcrest assertion ambiguity and keep origins clear in reviews.
+- **Existing test files (adapt to convention):** When editing an existing test class that already uses explicit (non-wildcard) static imports, stay consistent with that file's established style rather than mixing styles or creating noisy diffs.
+- **Always forbidden:** Wildcard static imports (`import static ...*`, Sonar `java:S2208`) and mixing qualified and static-imported styles for the same library within one file.
 
 ```java
-// BAD
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
+// BAD — wildcard static import or mixed styles in one file
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-assertThat(result).isNotNull();
-verify(orderRepository).save(entity);
-
-// GOOD
+// GOOD — default for new test files (explicit class qualification)
 import org.assertj.core.api.Assertions;
 import org.mockito.Mockito;
 

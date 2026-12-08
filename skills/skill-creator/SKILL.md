@@ -1,6 +1,9 @@
 ---
 name: skill-creator
-description: Creates new Agent Skills for agentic IDEs following the open specification. Use when the user wants to create a new skill, scaffold a skill directory, write SKILL.md files, or needs guidance on skill authoring best practices.
+description: Creates new Agent Skills for agentic IDEs following the open specification. Use when the user wants to create a new skill, scaffold a skill directory, write SKILL.md files, or validate skill authoring best practices.
+compatibility: Requires Bash 3.2+ for optional scaffolding script
+metadata:
+  version: "2.0"
 ---
 
 # Creating Agent Skills
@@ -10,9 +13,9 @@ description: Creates new Agent Skills for agentic IDEs following the open specif
 Activate when the user wants to:
 - Create a new skill from scratch
 - Scaffold a skill directory structure
-- Write or improve SKILL.md files
+- Write or improve `SKILL.md` files
 - Add scripts, references, or assets to existing skills
-- Validate skill structure and naming conventions
+- Validate skill structure, frontmatter, links, and naming conventions
 
 ## Skill creation workflow
 
@@ -31,7 +34,7 @@ Skill Creation Progress:
 
 ## Step 1: Gather requirements
 
-Ask the user:
+Ask the user (do not guess unclear intent):
 1. **What problem does this skill solve?**
 2. **What triggers should activate this skill?** (keywords, file types, actions)
 3. **What outputs or artifacts should it produce?**
@@ -45,158 +48,116 @@ Ask the user:
 
 | Rule | Example |
 |------|---------|
-| Lowercase only | `data-analysis` or `document-generator` ✓ |
-| Hyphens for spaces | `code-review` ✓ |
-| Gerund form preferred | `pdf-processing` ✓ |
-| Max 64 characters | Keep it concise |
-| No consecutive hyphens | `skill--name` ✗ |
-| No leading/trailing hyphens | `-skill` ✗ |
+| Lowercase alphanumeric + single hyphens | `java-code-reviewer` or `pdf-processing` |
+| Matches parent directory name | `skills/my-skill/SKILL.md` → `name: my-skill` |
+| Consistent repository convention | Prefer `noun-agent` (`*-generator`, `*-reviewer`) or `gerund` (`*-ing`) consistently |
+| Max 64 characters | Keep concise |
+| No consecutive, leading, or trailing hyphens | `skill--name`, `-skill` invalid |
+| No reserved words | Never include `anthropic` or `claude` |
 
-### Description template
+### Description rules (Discovery Trigger)
 
-```yaml
-description: [Action verb] [what it does]. Use when [specific triggers/contexts].
-```
+Agents discover skills by reading ONLY `name` and `description` at startup. Follow these rules:
+- **1–1024 characters**, non-empty, written in **third person** (never `"I"` or `"you"`).
+- **State both WHAT and WHEN:** `[Action verb] [what it does]. Use when [specific triggers/contexts].`
+- **No XML tags** (`<tag>` / `</tag>`) inside `description`.
+- **Precision balance:** Avoid vague descriptions (under-triggering) or overly broad claims (over-triggering).
 
-**Examples:**
 ```yaml
 description: Generates unit tests for Java code following TDD practices. Use when the user asks for tests, mentions coverage, or works with test files.
-
-description: Reviews code for security vulnerabilities and best practices. Use when the user requests code review, security audit, or mentions OWASP.
 ```
 
 ---
 
 ## Step 3: Create directory structure
 
-### Minimal structure
+Only create subdirectories that actually hold files (never leave empty `assets/` or `scripts/` directories). Only `references/`, `assets/`, and `scripts/` are standard subdirectories.
+
+### Use the scaffold script (recommended)
+
+Use [scripts/scaffold.sh](scripts/scaffold.sh):
+
+```bash
+# Minimal skill (SKILL.md only) — defaults to ./skills if present, else current directory
+bash scripts/scaffold.sh my-new-skill
+
+# Explicit output directory with specific supporting directories
+bash scripts/scaffold.sh my-new-skill --output ./skills --with-references --with-assets
+
+# Full structure (references + assets + executable helper script)
+bash scripts/scaffold.sh my-new-skill --output ./skills --full
 ```
+
+### Canonical layouts
+
+```
+# Minimal
 skill-name/
 └── SKILL.md
-```
 
-### Standard structure (recommended)
-```
+# Standard
 skill-name/
-├── SKILL.md              # Required: main instructions
-├── references/           # Optional: detailed docs
-│   ├── REFERENCE.md
-│   └── EXAMPLES.md
-└── assets/               # Optional: templates
-    └── template.md
-```
+├── SKILL.md              # Required: main instructions (<= 500 lines)
+├── references/           # Optional: detailed docs loaded on demand
+└── assets/               # Optional: templates and static resources
 
-### Full structure (for complex skills)
-```
+# Full (with executable utilities)
 skill-name/
 ├── SKILL.md
 ├── references/
-│   ├── REFERENCE.md
-│   ├── EXAMPLES.md
-│   └── domain-specific.md
 ├── scripts/
-│   ├── helper.py
-│   └── validate.sh
 └── assets/
-    ├── template.md
-    └── config.json
-```
-
-Create with:
-```bash
-mkdir -p skill-name/{references,scripts,assets}
-touch skill-name/SKILL.md
 ```
 
 ---
 
 ## Step 4: Write SKILL.md content
 
-### Required frontmatter
-```yaml
----
-name: skill-name
-description: Detailed description of what and when.
----
-```
+### Required & optional frontmatter
 
-### Optional frontmatter fields
 ```yaml
 ---
 name: skill-name
-description: Description here.
-license: Apache-2.0
-compatibility: Requires Python 3.9+, git
-metadata:
+description: What it does. Use when specific triggers occur.
+license: MIT                              # Optional
+compatibility: Requires git, Bash 3.2+    # Optional (max 500 chars)
+metadata:                                 # Optional key-value strings
   author: team-name
   version: "1.0"
+allowed-tools: Bash Read                  # Optional (experimental)
 ---
 ```
 
 ### Body structure template
 
-See [assets/skill-template.md](assets/skill-template.md) for full template.
+See [assets/skill-template.md](assets/skill-template.md) for the reusable body skeleton.
 
-Key sections:
-1. **When to use** - Activation triggers
-2. **Workflow** - Step-by-step process with checklist
-3. **Quick reference** - Common commands/patterns
-4. **Examples** - Input/output demonstrations
-5. **Advanced features** - Links to reference docs
+Recommended sections:
+1. **When to use this skill** — Clear activation triggers
+2. **Workflow** — Numbered phases/steps with a progress checklist
+3. **Quick reference** — Common commands or severity tables
+4. **Examples** — Concrete input/output demonstrations
+5. **References / Supporting Files** — Direct relative links to `references/`, `assets/`, `scripts/`
 
 ### Writing guidelines
 
 | Do | Don't |
-|-----|-------|
-| Be concise (~500 lines max) | Over-explain basics |
-| Use code examples | Describe what code does |
-| Provide defaults | Offer many options |
-| Use forward slashes in paths | Use Windows-style paths |
-| Write in third person | Use "I" or "you" in description |
+|----|-------|
+| Keep `SKILL.md` concise (≤ 500 lines, < 5000 tokens) | Over-explain basics the agent already knows |
+| Use progressive disclosure via `references/` | Duplicate cross-skill rules inline (use `shared/` SSoT if available) |
+| Wrap nested triple-backtick blocks in 4-backtick fences (```` ````markdown ````) | Nest ```` ``` ```` inside ```` ``` ```` |
+| Use forward slashes and relative paths (`references/GUIDE.md`) | Use Windows paths or `../` escapes |
+| Keep instructions open-source portable | Hardcode private rulesets, internal org names, or personal usernames |
 
 ---
 
 ## Step 5: Add supporting files
 
-### Reference files (`references/`)
+See [references/REFERENCE.md](references/REFERENCE.md) for the complete specification and [references/EXAMPLES.md](references/EXAMPLES.md) for multi-pattern skill examples.
 
-For detailed documentation loaded on-demand:
-- `REFERENCE.md` - API/technical reference
-- `EXAMPLES.md` - Usage examples
-- Domain-specific files (e.g., `security.md`, `patterns.md`)
-
-### Scripts (`scripts/`)
-
-For executable utilities:
-```python
-#!/usr/bin/env python3
-"""Script description.
-
-Usage:
-    python scripts/helper.py <input> <output>
-"""
-
-import sys
-
-def main():
-    # Handle errors explicitly, don't punt to agent
-    try:
-        # implementation
-        pass
-    except FileNotFoundError as e:
-        print(f"Error: {e}", file=sys.stderr)
-        sys.exit(1)
-
-if __name__ == "__main__":
-    main()
-```
-
-### Assets (`assets/`)
-
-For templates and static resources:
-- Output templates
-- Configuration schemas
-- Example files
+- **`references/`**: On-demand checklists, patterns, domain rules (linked directly from `SKILL.md` so zero orphan files exist). When multiple skills share standards, store the canonical file in `shared/` and sync into `references/SHARED_*.md`.
+- **`assets/`**: Output templates and static schemas (must be referenced from `SKILL.md` or another referenced doc).
+- **`scripts/`**: Self-contained CLI utilities with explicit error handling, strict mode (`set -euo pipefail` for Bash), and documented dependencies.
 
 ---
 
@@ -204,52 +165,38 @@ For templates and static resources:
 
 ### Validation checklist
 
-**Frontmatter:**
-- [ ] `name` matches directory name
-- [ ] `name` is lowercase with hyphens only
-- [ ] `description` explains what AND when
-- [ ] `description` uses third person
+**Frontmatter & Discovery:**
+- [ ] `name` matches directory name, regex `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 64 chars, no `anthropic`/`claude`
+- [ ] `description` explains WHAT and WHEN in third person, ≤ 1024 chars, no XML tags
 
-**Content:**
-- [ ] SKILL.md under 500 lines
-- [ ] Workflow has clear steps
-- [ ] Examples are concrete
-- [ ] No time-sensitive information
-- [ ] File references one level deep
+**Content & Progressive Disclosure:**
+- [ ] `SKILL.md` ≤ 500 lines
+- [ ] All code fences balanced; nested fences use longer outer fences (```` ```` ````)
+- [ ] All relative links resolve cleanly; zero orphan files in `references/`, `assets/`, `scripts/`
+- [ ] No empty directories, no `.DS_Store`, no non-standard subdirectories
+- [ ] No private/internal leaks (private global rulesets, internal product/organization names, or personal usernames)
 
-**Scripts (if applicable):**
-- [ ] Error handling is explicit
-- [ ] No magic numbers
-- [ ] Dependencies documented
-- [ ] Forward slashes in paths
+**Automated Validation & Smoke Check:**
 
----
+```bash
+# Run repository skill validator (if present)
+bash scripts/validate-skills.sh --skill <skill-name>
 
-## Quick reference: YAML frontmatter
-
-```yaml
----
-name: my-skill-name          # Required: lowercase, hyphens, max 64 chars
-description: What it does.   # Required: max 1024 chars, what + when
-license: Apache-2.0          # Optional: license info
-compatibility: Python 3.9+   # Optional: environment requirements
-metadata:                    # Optional: key-value pairs
-  author: team
-  version: "1.0"
----
+# Or run the Agent Skills reference validator
+skills-ref validate ./<skill-name>
 ```
 
+Test activation with 2–3 realistic user prompts (should-trigger and should-not-trigger) to confirm crisp discovery before publishing.
+
 ---
 
-## Examples
+## Example: Minimal Skill
 
-### Example 1: Simple skill
-
-```yaml
+````markdown
 ---
 name: formatting-markdown
-description: Formats and lints Markdown files. Use when the user mentions 
-  markdown formatting, linting .md files, or asks to clean up documentation.
+description: Formats and lints Markdown files. Use when the user mentions markdown formatting, linting .md files, or documentation cleanup.
+compatibility: Requires Node.js (npx prettier, markdownlint)
 ---
 
 # Formatting Markdown
@@ -272,24 +219,5 @@ npx markdownlint "**/*.md"
 |-------|-----|
 | Inconsistent headings | Use ATX style (`#`) |
 | Long lines | Wrap at 80 characters |
-| Missing blank lines | Add before/after headings |
-```
-
-### Example 2: Skill with workflow
-
-See [references/EXAMPLES.md](references/EXAMPLES.md) for complex examples including:
-- Skills with scripts
-- Multi-domain skills
-- Skills with templates
-
----
-
-## Anti-patterns to avoid
-
-| Anti-pattern | Why it's bad | Fix |
-|--------------|--------------|-----|
-| Vague description | Poor discovery | Include triggers |
-| Too many options | Confuses agent | Provide defaults |
-| Over-explaining | Wastes tokens | Be concise |
-| Deep file nesting | Hard to navigate | One level deep |
-| Windows paths | Cross-platform issues | Use `/` always |
+| Missing blank lines | Add blank lines before/after headings |
+````

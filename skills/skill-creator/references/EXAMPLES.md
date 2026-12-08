@@ -1,19 +1,16 @@
 # Skill Examples
 
-Reference examples for creating different types of skills.
+Reference examples for creating different types of Agent Skills using valid nested Markdown fences.
 
 ---
 
 ## Example 1: Code Review Skill
 
-A skill with workflow and categorized output.
-
-```yaml
+````markdown
 ---
 name: reviewing-code
-description: Performs automated code review for security, performance, and 
-  maintainability. Use when the user asks for code review, wants to review 
-  staged changes, or needs feedback on code quality.
+description: Performs automated code review for security, performance, and maintainability. Use when the user asks for code review, wants to review staged changes, or needs feedback on code quality.
+compatibility: Requires git
 ---
 
 # Code Review
@@ -22,7 +19,7 @@ description: Performs automated code review for security, performance, and
 
 ```
 Review Progress:
-- [ ] Step 1: Get changes (git diff --cached)
+- [ ] Step 1: Get changes (git diff --staged)
 - [ ] Step 2: Analyze structure
 - [ ] Step 3: Check for bugs
 - [ ] Step 4: Review security
@@ -31,25 +28,17 @@ Review Progress:
 
 ## Issue categories
 
-- `[CRITICAL]` - Must fix before merge
-- `[MAJOR]` - Should fix
-- `[MINOR]` - Nice to have
-
-## Review focus areas
-
-1. **Security**: SQL injection, XSS, secrets
-2. **Performance**: N+1 queries, complexity
-3. **Maintainability**: SOLID, clean code
-```
+- `[CRITICAL]` — Must fix before merge
+- `[MAJOR]` — Should fix
+- `[MINOR]` — Nice to have
+````
 
 ---
 
 ## Example 2: Skill with Scripts
 
-A skill using utility scripts for complex operations.
-
 **Directory structure:**
-```
+```text
 pdf-processing/
 ├── SKILL.md
 ├── scripts/
@@ -60,19 +49,18 @@ pdf-processing/
     └── FORMS.md
 ```
 
-**SKILL.md:**
-```yaml
+**`SKILL.md`:**
+````markdown
 ---
 name: processing-pdfs
-description: Extract text and tables from PDFs, fill forms, merge documents. 
-  Use when working with PDF files or when the user mentions PDFs.
+description: Extracts text and tables from PDFs, fills forms, and merges documents. Use when working with PDF files or when the user mentions PDFs.
+compatibility: Requires Python 3.9+
 ---
 
 # PDF Processing
 
 ## Quick start
 
-Extract text:
 ```bash
 python scripts/extract_text.py input.pdf output.txt
 ```
@@ -80,22 +68,21 @@ python scripts/extract_text.py input.pdf output.txt
 ## Form filling workflow
 
 ```
-- [ ] Step 1: Analyze form (scripts/extract_fields.py)
+- [ ] Step 1: Analyze form (scripts/extract_text.py)
 - [ ] Step 2: Create field mapping
 - [ ] Step 3: Fill form (scripts/fill_form.py)
 - [ ] Step 4: Validate (scripts/validate.py)
 ```
 
-For form details, see [references/FORMS.md](references/FORMS.md).
+For form details, see `[references/FORMS.md](references/FORMS.md)`.
+````
 
 ---
 
 ## Example 3: Domain-Specific Skill
 
-A skill with multiple domain reference files.
-
 **Directory structure:**
-```
+```text
 analyzing-data/
 ├── SKILL.md
 └── references/
@@ -104,12 +91,11 @@ analyzing-data/
     └── marketing.md
 ```
 
-**SKILL.md:**
-```yaml
+**`SKILL.md`:**
+````markdown
 ---
 name: analyzing-data
-description: Analyze business data across finance, sales, and marketing domains. 
-  Use when the user asks about metrics, reports, or data analysis.
+description: Analyzes business data across finance, sales, and marketing domains. Use when the user asks about metrics, reports, or data analysis.
 ---
 
 # Data Analysis
@@ -118,35 +104,24 @@ description: Analyze business data across finance, sales, and marketing domains.
 
 | Domain | Reference |
 |--------|-----------|
-| Finance | [references/finance.md](references/finance.md) |
-| Sales | [references/sales.md](references/sales.md) |
-| Marketing | [references/marketing.md](references/marketing.md) |
-
-## Quick search
-
-```bash
-grep -i "revenue" references/finance.md
-grep -i "pipeline" references/sales.md
-```
+| Finance | `[references/finance.md](references/finance.md)` |
+| Sales | `[references/sales.md](references/sales.md)` |
+| Marketing | `[references/marketing.md](references/marketing.md)` |
+````
 
 ---
 
 ## Example 4: Template-Based Skill
 
-A skill that produces structured output.
-
-```yaml
+````markdown
 ---
 name: generating-reports
-description: Generates structured reports in markdown format. Use when the 
-  user needs a report, summary, or structured documentation.
+description: Generates structured reports in Markdown format. Use when the user needs a report, summary, or structured documentation.
 ---
 
 # Report Generation
 
 ## Report template
-
-ALWAYS use this structure:
 
 ```markdown
 # [Report Title]
@@ -157,48 +132,21 @@ ALWAYS use this structure:
 ## Key Findings
 - Finding 1
 - Finding 2
-- Finding 3
 
 ## Recommendations
 1. Action item 1
-2. Action item 2
-
-## Appendix
-[Supporting data]
 ```
-
-## Examples
-
-**Input:** Analyze Q4 sales performance
-**Output:**
-```markdown
-# Q4 Sales Performance Report
-
-## Executive Summary
-Q4 showed 15% growth over Q3 with strong performance in 
-enterprise segment.
-
-## Key Findings
-- Enterprise deals up 25%
-- SMB flat compared to Q3
-- New customer acquisition down 5%
-
-## Recommendations
-1. Increase SMB marketing spend
-2. Launch enterprise referral program
-```
+````
 
 ---
 
-## Example 5: Skill with Feedback Loop
+## Example 5: Skill with Verification Loop
 
-A skill with verification and iteration.
-
-```yaml
+````markdown
 ---
 name: writing-tests
-description: Generates unit tests with coverage verification. Use when the 
-  user asks for tests, mentions TDD, or wants to improve test coverage.
+description: Generates unit tests with coverage verification. Use when the user asks for tests, mentions TDD, or wants to improve test coverage.
+compatibility: Requires Gradle and JaCoCo
 ---
 
 # Test Generation
@@ -219,11 +167,5 @@ description: Generates unit tests with coverage verification. Use when the
 ./gradlew test jacocoTestReport
 ```
 
-If coverage < 80%, return to Step 2 and add tests for uncovered lines.
-
-## Iteration loop
-
-Repeat until:
-- All tests pass
-- Coverage meets target (default: 80%)
-- User approves
+If coverage < target, return to Step 2 and add tests for uncovered lines.
+````

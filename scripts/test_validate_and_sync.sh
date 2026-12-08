@@ -9,6 +9,10 @@ VALIDATE_SCRIPT="${TEST_DIR}/validate-skills.sh"
 readonly VALIDATE_SCRIPT
 INSTALL_SCRIPT="${TEST_DIR}/install-skills.sh"
 readonly INSTALL_SCRIPT
+REPO_ROOT_DIR="$(dirname "$TEST_DIR")"
+readonly REPO_ROOT_DIR
+SCAFFOLD_SCRIPT="${REPO_ROOT_DIR}/skills/skill-creator/scripts/scaffold.sh"
+readonly SCAFFOLD_SCRIPT
 
 TEST_ROOT="$(mktemp -d)"
 readonly TEST_ROOT
@@ -315,6 +319,53 @@ assert_fails_with \
     "given_private_leak_in_skill_when_validated_then_fails_leak" \
     "[LEAK]" \
     bash "$VALIDATE_SCRIPT" --skills-dir "$fx_leak" --skip-shared-check
+
+# ==============================================================================
+# skill-creator/scripts/scaffold.sh Tests
+# ==============================================================================
+
+echo ""
+echo "━━━ scaffold.sh Tests ━━━"
+echo ""
+
+sc_min_out="${TEST_ROOT}/sc_min"
+mkdir -p "$sc_min_out"
+assert_passes \
+    "given_minimal_scaffold_when_run_then_creates_skill_md_only" \
+    bash "$SCAFFOLD_SCRIPT" my-min-skill --output "$sc_min_out"
+
+if [[ -f "${sc_min_out}/my-min-skill/SKILL.md" \
+   && ! -d "${sc_min_out}/my-min-skill/assets" \
+   && ! -d "${sc_min_out}/my-min-skill/scripts" \
+   && ! -d "${sc_min_out}/my-min-skill/references" ]]; then
+    pass_test "given_minimal_scaffold_when_inspected_then_has_no_empty_subdirs"
+else
+    fail_test "given_minimal_scaffold_when_inspected_then_has_no_empty_subdirs"
+fi
+
+assert_passes \
+    "given_minimal_scaffolded_skill_when_validated_then_passes" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "$sc_min_out" --skip-shared-check
+
+sc_full_out="${TEST_ROOT}/sc_full"
+mkdir -p "$sc_full_out"
+assert_passes \
+    "given_full_scaffold_when_run_then_creates_all_requested_dirs" \
+    bash "$SCAFFOLD_SCRIPT" my-full-skill --output "$sc_full_out" --full
+
+assert_passes \
+    "given_full_scaffolded_skill_when_validated_then_passes" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "$sc_full_out" --skip-shared-check
+
+assert_fails_with \
+    "given_invalid_name_when_scaffolded_then_exits_non_zero" \
+    "must use lowercase letters" \
+    bash "$SCAFFOLD_SCRIPT" "Bad_Name" --output "$sc_min_out"
+
+assert_fails_with \
+    "given_reserved_name_when_scaffolded_then_exits_non_zero" \
+    "reserved words" \
+    bash "$SCAFFOLD_SCRIPT" "claude-foo" --output "$sc_min_out"
 
 # ==============================================================================
 # Results

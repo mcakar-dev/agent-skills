@@ -1,6 +1,7 @@
 ---
 name: react-code-reviewer
 description: Reviews React frontend code for Clean Code, component design, hooks correctness, performance, and security violations. Use when the user requests code review, mentions staged changes, security audit, or architecture analysis for React/TypeScript projects.
+compatibility: Requires git; assumes React 18+ and TypeScript 5+
 ---
 
 # React Code Review
@@ -34,7 +35,7 @@ React Code Review Progress:
 ## Phase 0: Check Input
 
 1. Check if the user provided specific file(s) or code to review.
-2. **IF specific input provided:** Skip Phase 1, proceed to Phase 2.
+2. **IF specific input provided:** Read the file(s) directly (and optionally inspect `git diff --staged <path>` / `git diff <path>` if reviewing changes only), then proceed to Phase 2.
 3. **IF no input:** Proceed to Phase 1.
 
 ---
@@ -48,19 +49,10 @@ git diff --staged --name-only
 ```
 
 **Decision tree:**
-- **IF empty:** STOP. Output: `"No staged changes found. Please stage your changes (git add) or specify the file/component path to review."`
-- **IF files found:** Proceed.
-
-### Retrieve diff
-
-```bash
-git diff --staged
-```
-
-For specific paths:
-```bash
-git diff <path>
-```
+- **IF staged files found:** Retrieve diff with `git diff --staged`.
+- **IF staged empty:** Check unstaged changes (`git diff --name-only`) and untracked React/TS files (`git ls-files --others --exclude-standard`):
+  - **IF unstaged/untracked React files found:** Notify the user — `"No staged changes found. Reviewing unstaged/untracked changes instead. Stage your changes (git add) to restrict the review scope."` — and inspect `git diff` / untracked files.
+  - **IF both empty:** STOP. Output: `"No changes found. Please stage or modify files before requesting a review."`
 
 ### Inclusion filters
 
@@ -74,9 +66,10 @@ Only review these patterns:
 Ignore these patterns:
 - `node_modules/`, `dist/`, `build/`, `.next/`, `out/`
 - `.idea/`, `.vscode/`, `.cache/`
-- `*.test.tsx`, `*.spec.tsx` (reviewed separately if requested)
 - `*.snap` (Jest snapshots)
 - `*.generated.ts`, `*.d.ts`
+
+*(Review `*.test.tsx` / `*.spec.tsx` files against P8 Testing rules when they appear in the diff or are explicitly requested.)*
 
 **Strict Rule:** Only review modified lines + 3 lines of context. If a 300-line component has 1 changed line, review ONLY that line and its architectural impact.
 
@@ -104,7 +97,7 @@ Evaluate every change against these criteria. See [references/CHECKLIST.md](refe
 | No direct state mutation | `state.items.push(...)` | CRITICAL |
 | Rules of Hooks | Hooks inside conditions/loops | CRITICAL |
 | Missing `key` prop in lists | `array.map(item => <Component />)` | MAJOR |
-| Missing `useCallback`/`useMemo` for expensive ops | Functions recreated every render | MAJOR |
+| Missing `useCallback`/`useMemo` on unstable prop/dep | Unstable identity breaks memoized child or triggers `useEffect` loops (do not mandate premature memoization; skip if React Compiler handles it) | MAJOR |
 | Missing exhaustive deps in `useEffect` | ESLint `react-hooks/exhaustive-deps` | MAJOR |
 | No `any` type in TypeScript | `const handler = (e: any) => ...` | MAJOR |
 | Prop drilling beyond 2 levels | Passing props through 3+ components | MAJOR |
@@ -120,14 +113,12 @@ See [references/PATTERNS.md](references/PATTERNS.md) for common anti-patterns an
 
 ## Phase 3: Reporting
 
-**Do not summarize. Do not praise.** Output strictly in this format:
-
-Use template: [assets/review-template.md](assets/review-template.md)
+**No prose praise or conversational summary.** Output strictly using [assets/review-template.md](assets/review-template.md):
 
 ### Issue block format
 
 ```markdown
-**File:** `[path/to/Component.tsx]`
+### [path/to/Component.tsx]
 
 > **Code Under Review:**
 > ```tsx
@@ -165,24 +156,17 @@ Use template: [assets/review-template.md](assets/review-template.md)
 
 ## Phase 5: Output
 
-### Extract issue key
+### Extract issue key (optional for non-issue repos)
 
 1. Get branch name:
    ```bash
    git rev-parse --abbrev-ref HEAD
    ```
-2. Extract Jira key pattern (e.g., `ABC-1234`) from branch name.
-3. **IF no key found:** Ask user to provide issue key.
+2. If not `HEAD` (detached state), search branch name and user prompt for Jira (`[A-Z]+-[0-9]+`) or GitHub (`#[0-9]+` / `issue-[0-9]+`) keys.
+3. **IF key found:** Save report to `<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md`.
+4. **IF no key found (or detached `HEAD`):** Ask the user whether to provide an issue key, save under `<workspace_root>/ai/local/review/review-<YYYY-MM-DD-HHmm>.md`, or output in chat only.
 
-### Create output file
-
-> **`<workspace_root>`**: VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
-
-```
-<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md
-```
-
-Example: `ai/EIN-1588/review/review-2026-01-29-0200.md`
+> **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
 ---
 
@@ -197,6 +181,7 @@ Would you like me to:
 1. Apply the CRITICAL fixes automatically?
 2. Generate unit/integration tests for these changes?
 3. Show detailed architectural implications?
+4. Generate a commit message once fixes are staged? (invoke: **commit-message-generator** skill)
 ```
 
 ---
@@ -225,3 +210,11 @@ Would you like me to:
 | Component > 200 lines | MAJOR |
 | `<img>` missing `alt` | MINOR |
 | Inline `style={{ }}` in JSX | MINOR |
+
+---
+
+## Tone & Style
+
+- **Radical Candor.** No fluff. No pleasantries. Go straight to flaws.
+- **Strict Technical Lead.** Prioritize security, hooks correctness, performance, and clean component architecture.
+- **Teach on CRITICAL.** Explain browser security or rendering implications for every critical issue.

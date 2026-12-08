@@ -1,6 +1,6 @@
 # Bash Script Coding Checklist
 
-Detailed rules organized by principle. Reference this during Phase 2 (TDD Cycle) and Phase 5 (Self-Review).
+Detailed rules organized by principle. Canonical cross-skill standards live in [SHARED_BASH_STANDARDS.md](SHARED_BASH_STANDARDS.md). Reference this during Phase 2 (TDD Cycle) and Phase 5 (Self-Review).
 
 ---
 
@@ -26,8 +26,10 @@ set -euo pipefail
 set -euo pipefail
 
 # ── Constants ────────────────────────────────────────
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 
 # ── Logging ──────────────────────────────────────────
 log_info()  { echo "[${SCRIPT_NAME}] INFO:  $*" >&2; }
@@ -135,7 +137,8 @@ process() {
 }
 
 # GOOD — Injectable via variable/function
-readonly API_URL="${API_URL:-https://api.example.com/data}"
+API_URL="${API_URL:-https://api.example.com/data}"
+readonly API_URL
 
 fetch_data() {
     local url="$1"
@@ -158,7 +161,7 @@ process() {
 |---------|-----------|-----|----------|
 | Same 3+ lines twice | Repeated block | Extract to function | MAJOR |
 | Similar logic | Same pattern, different args | Parameterize | MAJOR |
-| Repeated error pattern | Same `log_error; exit 1` | Create `die()` function | MINOR |
+| Repeated error pattern | Same `log_error; exit 1` | Create `die()` function | MAJOR |
 
 ```bash
 # BAD — Repeated error pattern

@@ -1,6 +1,6 @@
 # Java Coding Rules Reference
 
-Rules for production-ready Java code generation following TDD and Clean Architecture.
+Rules for production-ready Java code generation following TDD and Clean Architecture. Canonical cross-skill rules live in [SHARED_JAVA_CODING.md](SHARED_JAVA_CODING.md) and [SHARED_JAVA_TESTING.md](SHARED_JAVA_TESTING.md).
 
 ---
 
@@ -247,7 +247,7 @@ if (count > 100) { }
 private static final String STATUS_ACTIVE = "ACTIVE";
 private static final int MAX_COUNT = 100;
 
-if (status.equals(STATUS_ACTIVE)) { }
+if (STATUS_ACTIVE.equals(status)) { }
 if (count > MAX_COUNT) { }
 ```
 
@@ -291,15 +291,15 @@ private void persist(Entity entity) { }
 ### No Speculative Generality (YAGNI)
 
 ```java
-// FORBIDDEN - interface with exactly one implementation and no documented extension plan
-public interface PaymentStrategy { ... }
-public class OnlyPaymentStrategyImpl implements PaymentStrategy { ... }
+// FORBIDDEN - internal single-implementation interface with no architectural boundary or extension plan
+public interface InternalPriceRule { ... }
+public class DefaultInternalPriceRule implements InternalPriceRule { ... }
 
-// REQUIRED - inline the logic until a second variant is actually required
-public class PaymentService { ... }
+// REQUIRED - inline internal logic until a second variant is needed
+public class PriceCalculator { ... }
 ```
 
-**Rule:** Do not introduce interfaces, configuration flags, or parameters for variability that is not required by the current story. Cross-check against this file's own Feature Envy / Primitive Obsession section above before finalizing abstractions.
+**Rule:** Do not introduce interfaces, configuration flags, or parameters for internal variability that is not required by the current story. Architectural boundary ports (`*Service`, outbound ports) are intentional DIP contracts and remain allowed. Cross-check against this file's own Feature Envy / Primitive Obsession section above before finalizing abstractions.
 
 ### Simplicity (KISS)
 
@@ -326,16 +326,19 @@ private boolean isUserActive(User user) {
 }
 ```
 
-### No Static Imports
+### Static Import Policy (Consistency-First)
+
+- **New classes/tests (default):** Avoid static imports and qualify calls explicitly (`Assertions.assertThat(...)`, `Mockito.verify(...)`, `StringUtils.isBlank(...)`).
+- **Existing classes (adapt to convention):** When modifying a file that already uses explicit (non-wildcard) static imports, stay consistent with that file's convention rather than mixing styles.
+- **Always forbidden:** Wildcard static imports (`import static ...*`).
 
 ```java
-// FORBIDDEN
+// FORBIDDEN - wildcard static import
 import static org.assertj.core.api.Assertions.*;
-assertThat(result).isEqualTo(expected);
 
-// REQUIRED
+// DEFAULT FOR NEW FILES - explicit class qualification
 Assertions.assertThat(result).isEqualTo(expected);
-Mockito.verify(repository).save(entity);
+Mockito.verify(repository).save(Mockito.any(User.class));
 ```
 
 ---
@@ -386,7 +389,7 @@ Pattern: `given_when_then`
 | `@Autowired` on fields | Hidden dependencies |
 | Generic `RuntimeException` | Poor error handling |
 | Empty catch blocks | Swallowed errors |
-| Static imports | Reduced readability |
+| Wildcard or mixed static imports | Reduced readability, inconsistent file style |
 | Deep inheritance hierarchies | Fragile base class problem, low reuse |
 | Speculative interfaces/config (YAGNI) | Unused abstraction, added complexity |
 | Leaking mutable internal state | Breaks encapsulation, thread-unsafe |

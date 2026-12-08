@@ -1,6 +1,7 @@
 ---
 name: commit-message-generator
 description: Generates conventional commit messages by analyzing staged git changes. Use when the user asks to generate a commit message, wants to commit changes, or mentions conventional commits.
+compatibility: Requires git
 ---
 
 # Commit Message Generator
@@ -18,8 +19,8 @@ Activate when the user wants to:
 Copy this checklist and track progress:
 ```
 Commit Message Generation Progress:
-- [ ] Phase 0: Issue Key Extraction
-- [ ] Phase 1: Scope Extraction
+- [ ] Phase 0: Staged Scope Extraction
+- [ ] Phase 1: Issue Key Extraction (Optional)
 - [ ] Phase 2: Change Analysis
 - [ ] Phase 3: Clarification (if needed)
 - [ ] Phase 4: Message Generation
@@ -28,7 +29,29 @@ Commit Message Generation Progress:
 
 ---
 
-## Phase 0: Issue Key Extraction
+## Phase 0: Staged Scope Extraction
+
+### Fetch staged changes
+
+```bash
+git diff --staged --name-only
+```
+
+**Decision tree:**
+- **IF empty:** STOP immediately. Output: `"No staged changes found. Stage your changes with 'git add' first."`
+- **IF files found:** Retrieve filtered diff using git pathspecs so lockfiles and build artifacts never flood context:
+
+```bash
+git diff --staged -- . \
+  ':!target/' ':!build/' ':!.gradle/' ':!node_modules/' ':!dist/' \
+  ':!.idea/' ':!.vscode/' ':!.settings/' \
+  ':!*.generated.java' ':!*_.java' \
+  ':!package-lock.json' ':!yarn.lock' ':!pnpm-lock.yaml'
+```
+
+---
+
+## Phase 1: Issue Key Extraction (Optional)
 
 ### Get branch name
 
@@ -38,52 +61,17 @@ git rev-parse --abbrev-ref HEAD
 
 ### Extract issue key
 
-Search for patterns:
+Search branch name (unless output is `HEAD`, indicating detached HEAD state) and user prompt for:
 - **Jira:** `[A-Z]+-[0-9]+` (e.g., `ABC-1234`, `EIN-567`)
 - **GitHub:** `#[0-9]+` or `issue-[0-9]+` (e.g., `#123`, `issue-456`)
 
-**Common branch patterns:**
-```
-feature/MC/master/ABC-1234
-bugfix/EIN-567
-bugfix/123-fix-validation
-ABC-1234_some_description
-```
-
 **Decision tree:**
-- **IF output is `HEAD`:** Detached HEAD state — no branch name available. Output: `"Detached HEAD state detected. Please provide the issue key manually."` Then proceed as if no key found.
-- **IF key found:** Store for use in commit footer.
-- **IF no key found:** Ask user:
+- **IF key found:** Store for optional `Refs: <ISSUE_KEY>` footer.
+- **IF detached `HEAD` or no key found:** Ask once if there is an issue key to reference (allow skipping when the repository/change has no ticket):
   ```
   No issue key found in branch name.
-  Please provide the Jira/GitHub issue key (e.g., ABC-1234 or #123):
+  Provide a Jira/GitHub issue key (e.g., ABC-1234 or #123), or reply "none" to omit:
   ```
-
----
-
-## Phase 1: Scope Extraction
-
-### Fetch staged changes
-
-```bash
-git diff --staged --name-only
-```
-
-**Decision tree:**
-- **IF empty:** STOP. Output: `"No staged changes found. Stage your changes with 'git add' first."`
-- **IF files found:** Get full diff.
-
-```bash
-git diff --staged
-```
-
-### Exclusion filters
-
-Ignore these patterns:
-- `target/`, `build/`, `.gradle/`, `node_modules/`, `dist/`
-- `.idea/`, `.vscode/`, `.settings/`
-- `*.generated.java`, `*_.java` (MapStruct)
-- `package-lock.json`, `yarn.lock`
 
 ---
 
@@ -93,7 +81,7 @@ Analyze the diff to determine:
 
 | Factor | How to detect |
 |--------|---------------|
-| **Type** | New files = `feat`, Bug fixes = `fix`, Tests = `test`, Docs = `docs` |
+| **Type** | New feature = `feat`, Bug fixes = `fix`, Tests = `test`, Docs = `docs`, CI = `ci` |
 | **Scope** | Most changed module/package/component |
 | **Breaking** | Method signature changes, removed public APIs, renamed classes |
 | **Complexity** | Single-purpose change vs multiple concerns |
@@ -121,29 +109,17 @@ Analyze the diff to determine:
 > **STRICT RULE:** Do NOT guess. If any of the following is unclear, ask the user directly.
 
 Ask user when:
-- [ ] Type is ambiguous (e.g., fix + refactor in same change)
-- [ ] Scope is unclear (multiple components affected equally)
-- [ ] Cannot determine if change is breaking
-- [ ] Business context is needed for description
-- [ ] Multiple unrelated changes detected (suggest splitting)
-
-**Clarification format:**
-```
-I need clarification to generate an accurate commit message:
-
-1. [Question about type/scope/breaking change]
-2. [Question about business context if needed]
-
-Changes detected:
-- [file1]: [brief change description]
-- [file2]: [brief change description]
-```
+- Type is ambiguous (e.g., fix + refactor in same change)
+- Scope is unclear (multiple components affected equally)
+- Cannot determine if change is breaking
+- Business context is needed for description
+- Multiple unrelated changes detected (suggest splitting)
 
 ---
 
 ## Phase 4: Message Generation
 
-Use template: [assets/commit-template.md](assets/commit-template.md)
+Follow [references/CONVENTIONAL-COMMITS.md](references/CONVENTIONAL-COMMITS.md) and template [assets/commit-template.md](assets/commit-template.md).
 
 ### Message format
 
@@ -152,7 +128,7 @@ Use template: [assets/commit-template.md](assets/commit-template.md)
 
 [optional body]
 
-Refs: <ISSUE_KEY>
+[Refs: <ISSUE_KEY> — include when an issue key is present]
 [optional additional footer(s)]
 ```
 
@@ -160,25 +136,12 @@ Refs: <ISSUE_KEY>
 
 1. **Type:** Lowercase noun from type list
 2. **Scope:** Optional, in parentheses: `feat(parser):`
-3. **Description:** Imperative mood, lowercase start, no period at end
+3. **Description:** Imperative mood, lowercase start, no period at end, max 72 chars
 4. **Body:** Blank line after description, explain *what* and *why*
-5. **Issue Ref:** Always include `Refs: <ISSUE_KEY>` from Phase 0
+5. **Issue Ref:** Include `Refs: <ISSUE_KEY>` when an issue key was found/provided; omit when none applies
 6. **Footer:** `BREAKING CHANGE:`, `Closes:`, etc.
 
-### Breaking changes
-
-Two options:
-```
-feat!: remove deprecated endpoint
-```
-OR
-```
-feat: update authentication flow
-
-BREAKING CHANGE: JWT tokens now expire after 1 hour instead of 24 hours.
-```
-
-### SemVer correlation
+### Breaking changes & SemVer
 
 | Type | SemVer Impact |
 |------|---------------|
@@ -205,31 +168,13 @@ Options:
 3. Regenerate with different type/scope
 ```
 
-**On approval:** Run `git commit -m "<message>"` (or with `-m` for body if present)
+**On approval:** Always commit using a single-quoted heredoc so backticks or `$` in commit messages are NEVER interpreted by the shell:
 
----
-
-## Quick reference
-
-### Common commands
-
-| Action | Command |
-|--------|---------|
-| Staged changes | `git diff --staged` |
-| File names only | `git diff --staged --name-only` |
-| Commit with message | `git commit -m "<message>"` |
-| Multi-line commit | `git commit -m "<title>" -m "<body>"` |
-
-### Type cheat sheet
-
-| When you... | Use |
-|-------------|-----|
-| Add new functionality | `feat` |
-| Fix a bug | `fix` |
-| Update docs | `docs` |
-| Refactor without behavior change | `refactor` |
-| Add/update tests | `test` |
-| Update build/deps | `build` |
+```bash
+git commit -F - <<'EOF'
+<generated message here>
+EOF
+```
 
 ---
 
@@ -240,12 +185,14 @@ Options:
 feat(auth): add password reset endpoint
 ```
 
-### Bug fix with scope
+### Bug fix with Jira ref
 ```
 fix(parser): handle empty arrays correctly
+
+Refs: EIN-567
 ```
 
-### Breaking change with body
+### Breaking change with GitHub ref
 ```
 feat(api)!: change response format for user endpoint
 
@@ -255,7 +202,7 @@ Old clients expecting direct array will break.
 Refs: #123
 ```
 
-### Multi-file change with body
+### Multi-file refactor without issue key
 ```
 refactor(service): extract validation logic to separate class
 

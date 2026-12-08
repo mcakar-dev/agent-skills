@@ -80,21 +80,17 @@ pip install diff-cover
 ### Usage
 
 ```bash
-# Generate diff file
-git diff origin/master > diff.patch
+# Detect default base branch dynamically (origin/main, origin/master, etc.)
+BASE_BRANCH="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)"
 
 # Run diff-cover (Maven)
-diff-cover target/site/jacoco/jacoco.xml \
-    --compare-branch origin/master \
-    --diff-file diff.patch
+diff-cover target/site/jacoco/jacoco.xml --compare-branch="$BASE_BRANCH"
 
 # Run diff-cover (Gradle)
-diff-cover build/reports/jacoco/test/jacocoTestReport.xml \
-    --compare-branch origin/master \
-    --diff-file diff.patch
+diff-cover build/reports/jacoco/test/jacocoTestReport.xml --compare-branch="$BASE_BRANCH"
 
 # With HTML output
-diff-cover jacoco.xml --html-report coverage-diff.html
+diff-cover target/site/jacoco/jacoco.xml --compare-branch="$BASE_BRANCH" --html-report coverage-diff.html
 ```
 
 ### Output interpretation

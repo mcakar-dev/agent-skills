@@ -1,6 +1,6 @@
 # Test Writing Checklist
 
-Detailed patterns for unit test generation. Reference during Phase 3 and Phase 5.
+Detailed patterns for unit test generation. Canonical cross-skill testing rules live in [SHARED_JAVA_TESTING.md](SHARED_JAVA_TESTING.md). Reference during Phase 3 and Phase 5.
 
 ---
 
@@ -142,8 +142,12 @@ If `requestDto` is mutated prior to the call, the stub does not match, Mockito r
 ### The Solution: `any()` in Stubs + `ArgumentCaptor` in Verification
 
 ```java
-// GOOD - permissive stubbing, explicit argument capturing
-Mockito.doReturn(externalDto).when(mapper).toExternal(Mockito.any(RequestDto.class));
+// GOOD - permissive stubbing, distinct expected instance, explicit argument capturing
+ExternalDto stubbedExternalDto = ExternalDto.builder().code(CODE_ABC).build();
+ExternalDto expectedExternalDto = ExternalDto.builder().code(CODE_ABC).build();
+ClientResponse clientResponse = ClientResponse.builder().status(STATUS_OK).build();
+
+Mockito.doReturn(stubbedExternalDto).when(mapper).toExternal(Mockito.any(RequestDto.class));
 Mockito.doReturn(clientResponse).when(client).call(Mockito.any(ExternalDto.class));
 
 service.process(requestDto);
@@ -151,7 +155,7 @@ service.process(requestDto);
 ArgumentCaptor<ExternalDto> captor = ArgumentCaptor.forClass(ExternalDto.class);
 Mockito.verify(client).call(captor.capture());
 
-Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(externalDto);
+Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expectedExternalDto);
 ```
 
 ---
@@ -286,21 +290,24 @@ void givenBuilder_whenBuild_thenAllFieldsPopulated() {
 @Test
 void givenValidRequest_whenCreate_thenSavesAndReturnsResponse() {
     // ARRANGE
-    CreateRequest request = CreateRequest.builder().name("test").build();
-    Entity savedEntity = Entity.builder().id(1L).name("test").build();
-    
+    CreateRequest request = CreateRequest.builder().name(VALID_NAME).build();
+    Entity savedEntity = Entity.builder().id(VALID_ID).name(VALID_NAME).build();
+    Entity expectedEntity = Entity.builder().id(VALID_ID).name(VALID_NAME).build();
+
     ArgumentCaptor<Entity> captor = ArgumentCaptor.forClass(Entity.class);
     Mockito.doReturn(savedEntity)
-        .when(repository).save(captor.capture());
-    
+        .when(repository).save(Mockito.any(Entity.class));
+
     // ACT
     CreateResponse response = service.create(request);
-    
+
     // ASSERT
-    Assertions.assertThat(response.getId()).isEqualTo(1L);
-    
+    Assertions.assertThat(response.getId()).isEqualTo(VALID_ID);
+
     Mockito.verify(repository).save(captor.capture());
-    Assertions.assertThat(captor.getValue().getName()).isEqualTo("test");
+    Assertions.assertThat(captor.getValue())
+        .usingRecursiveComparison()
+        .isEqualTo(expectedEntity);
 }
 ```
 
@@ -327,7 +334,7 @@ void givenNonExistentId_whenFindById_thenThrowsNotFoundException() {
 Use `ReflectionTestUtils` from Spring Test to access private fields or methods when necessary.
 
 > [!WARNING]
-> Use sparingly. If you need ReflectionTestUtils frequently, consider refactoring the code for better testability.
+> Use sparingly, and **never** use `ReflectionTestUtils.setField` to mutate `static final` constants — Java 17+ blocks reflective modification of `static final` fields and `javac` inlines compile-time constants. Inject configurable values via constructor or `@Value` instead.
 
 ### Setting Private Fields
 
@@ -340,14 +347,14 @@ class MyServiceTest {
 
     @Test
     void givenConfiguredTimeout_whenProcess_thenRespectsTimeout() {
-        // ARRANGE - Set @Value injected field
-        ReflectionTestUtils.setField(service, "timeoutMs", 5000L);
-        
+        // ARRANGE - Set non-final @Value injected field
+        ReflectionTestUtils.setField(service, "timeoutMs", TIMEOUT_MS);
+
         // ACT
         Result result = service.process();
-        
+
         // ASSERT
-        Assertions.assertThat(result.getTimeout()).isEqualTo(5000L);
+        Assertions.assertThat(result.getTimeout()).isEqualTo(TIMEOUT_MS);
     }
 }
 ```
@@ -356,9 +363,8 @@ class MyServiceTest {
 
 | Scenario | Example |
 |----------|---------|
-| `@Value` properties | `ReflectionTestUtils.setField(service, "apiUrl", "http://test")` |
-| Private dependencies | `ReflectionTestUtils.setField(service, "helper", mockHelper)` |
-| Constants override | `ReflectionTestUtils.setField(service, "MAX_RETRIES", 3)` |
+| Non-final `@Value` properties | `ReflectionTestUtils.setField(service, "apiUrl", TEST_API_URL)` |
+| Private non-final dependencies | `ReflectionTestUtils.setField(service, "helper", mockHelper)` |
 
 ### Invoking Private Methods
 
@@ -389,7 +395,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 | Anti-Pattern | Problem | Fix |
 |--------------|---------|-----|
 | `@Autowired` in tests | Creates Spring context dependency | Use `@InjectMocks` |
-| Static imports | Reduces readability | Use `Mockito.doReturn()`, `Assertions.assertThat()` |
+| Wildcard or mixed static imports | Ambiguity and inconsistent style | Default: qualified calls (`Mockito.doReturn()`, `Assertions.assertThat()`); match existing file convention if explicit static imports are already used |
 | `when().thenReturn()` | May call real method on spies | Use `Mockito.doReturn().when()` |
 | Magic strings | Hard to maintain | Extract to constants / `TestObjectFactory` |
 | Mutable object reuse (Action/Assertion) | Flaky tests | Use ArgumentCaptor |

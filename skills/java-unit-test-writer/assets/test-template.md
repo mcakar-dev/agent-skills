@@ -24,7 +24,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class MyServiceTest {
 
     private static final Long VALID_ID = 1L;
+    private static final Long NON_EXISTENT_ID = 999L;
     private static final String VALID_NAME = "test";
+    private static final String ERR_NULL_REQUEST = "must not be null";
+    private static final String ERR_NOT_FOUND = "not found";
 
     @Mock
     private MyRepository repository;
@@ -34,10 +37,11 @@ class MyServiceTest {
 
     @Test
     void givenValidRequest_whenCreate_thenSavesAndReturnsResponse() {
-        // ARRANGE - independent instances for the stub return value and the assertion expectation
+        // ARRANGE - independent instances for stub return value and assertion expectation
         CreateRequest request = buildValidRequest();
         Entity savedEntity = buildEntity(VALID_ID, VALID_NAME);
         Entity expectedEntity = buildEntity(VALID_ID, VALID_NAME);
+        CreateResponse expectedResponse = new CreateResponse(VALID_ID, VALID_NAME);
 
         ArgumentCaptor<Entity> captor = ArgumentCaptor.forClass(Entity.class);
         Mockito.doReturn(savedEntity)
@@ -47,11 +51,14 @@ class MyServiceTest {
         CreateResponse response = service.create(request);
 
         // ASSERT
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getId()).isEqualTo(VALID_ID);
+        Assertions.assertThat(response)
+            .usingRecursiveComparison()
+            .isEqualTo(expectedResponse);
 
         Mockito.verify(repository).save(captor.capture());
-        Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expectedEntity);
+        Assertions.assertThat(captor.getValue())
+            .usingRecursiveComparison()
+            .isEqualTo(expectedEntity);
     }
 
     @Test
@@ -59,7 +66,7 @@ class MyServiceTest {
         // ACT & ASSERT
         Assertions.assertThatThrownBy(() -> service.create(null))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("must not be null");
+            .hasMessageContaining(ERR_NULL_REQUEST);
 
         // ASSERT - negative flow must not touch downstream dependencies
         Mockito.verifyNoInteractions(repository);
@@ -69,6 +76,7 @@ class MyServiceTest {
     void givenExistingId_whenFindById_thenReturnsEntity() {
         // ARRANGE
         Entity entity = buildEntity(VALID_ID, VALID_NAME);
+        EntityResponse expectedResponse = new EntityResponse(VALID_ID, VALID_NAME);
         Mockito.doReturn(Optional.of(entity))
             .when(repository).findById(VALID_ID);
 
@@ -76,21 +84,21 @@ class MyServiceTest {
         EntityResponse response = service.findById(VALID_ID);
 
         // ASSERT
-        Assertions.assertThat(response).isNotNull();
-        Assertions.assertThat(response.getId()).isEqualTo(VALID_ID);
+        Assertions.assertThat(response)
+            .usingRecursiveComparison()
+            .isEqualTo(expectedResponse);
     }
 
     @Test
     void givenNonExistentId_whenFindById_thenThrowsNotFoundException() {
         // ARRANGE
-        Long nonExistentId = 999L;
         Mockito.doReturn(Optional.empty())
-            .when(repository).findById(nonExistentId);
+            .when(repository).findById(NON_EXISTENT_ID);
 
         // ACT & ASSERT
-        Assertions.assertThatThrownBy(() -> service.findById(nonExistentId))
+        Assertions.assertThatThrownBy(() -> service.findById(NON_EXISTENT_ID))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("not found");
+            .hasMessageContaining(ERR_NOT_FOUND);
     }
 
     private CreateRequest buildValidRequest() {

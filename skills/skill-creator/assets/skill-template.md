@@ -1,6 +1,12 @@
+# Skill Template
+
+Copy this skeleton into a new `<skill-name>/SKILL.md` and replace all `{{placeholders}}`.
+
+````markdown
 ---
 name: {{skill-name}}
-description: {{What this skill does}}. Use when {{specific triggers and contexts}}.
+description: {{Action verb and summary of what this skill does}}. Use when {{specific activation triggers}}.
+compatibility: {{Optional environment prerequisites}}
 ---
 
 # {{Skill Title}}
@@ -19,8 +25,7 @@ Copy this checklist and track progress:
 Task Progress:
 - [ ] Step 1: {{First step}}
 - [ ] Step 2: {{Second step}}
-- [ ] Step 3: {{Third step}}
-- [ ] Step 4: {{Verification step}}
+- [ ] Step 3: {{Verification step}}
 ```
 
 ---
@@ -28,10 +33,6 @@ Task Progress:
 ## Step 1: {{First step title}}
 
 {{Instructions for step 1}}
-
-```{{language}}
-{{code example}}
-```
 
 ---
 
@@ -41,13 +42,7 @@ Task Progress:
 
 ---
 
-## Step 3: {{Third step title}}
-
-{{Instructions for step 3}}
-
----
-
-## Step 4: {{Verification}}
+## Step 3: {{Verification}}
 
 Verify the output:
 ```bash
@@ -61,7 +56,6 @@ Verify the output:
 | Command | Description |
 |---------|-------------|
 | `{{cmd1}}` | {{description}} |
-| `{{cmd2}}` | {{description}} |
 
 ---
 
@@ -81,8 +75,8 @@ Output:
 
 ---
 
-## Advanced
+## References
 
-For detailed reference, see:
-- [REFERENCE.md](references/REFERENCE.md) - Technical details
-- [EXAMPLES.md](references/EXAMPLES.md) - More examples
+- `[REFERENCE.md](references/REFERENCE.md)` — Technical details (link when present)
+- `[EXAMPLES.md](references/EXAMPLES.md)` — Additional examples (link when present)
+````

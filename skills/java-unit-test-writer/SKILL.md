@@ -43,19 +43,14 @@ Unit Test Progress:
 ### Fetch changes
 
 ```bash
-git status
 git diff --staged --name-only
 ```
 
 **Decision tree:**
-- **IF no changes:** STOP. Ask: `"No staged/unstaged changes found. Please specify the class or method to test."`
-- **IF changes found:** Proceed.
-
-### Retrieve diff
-
-```bash
-git diff --staged
-```
+- **IF staged Java changes found:** Proceed with `git diff --staged`.
+- **IF staged empty:** Check unstaged changes (`git diff --name-only`) and untracked files (`git ls-files --others --exclude-standard -- "*.java"`):
+  - **IF unstaged/untracked changes found:** Notify the user and proceed with `git diff` / direct file inspection.
+  - **IF both empty:** STOP. Ask: `"No staged/unstaged changes found. Please specify the class or method to test."`
 
 ### Analyze impact
 
@@ -70,7 +65,7 @@ Ignore these patterns:
 - `target/`, `build/`, `.gradle/`
 - `*Test.java`, `*IT.java` (existing tests)
 - `*.generated.java`, `*_.java` (MapStruct)
-- Configuration classes, DTOs with only getters/setters
+- Configuration classes and trivial data-carrier DTOs/records with no custom constructors or domain logic
 
 ---
 
@@ -95,22 +90,22 @@ mvn test -pl <module> -Dtest=*Test
 
 ## Phase 3: Test Generation
 
-For every modified class, apply the appropriate strategy.
+For every modified class, apply the appropriate strategy using [assets/test-template.md](assets/test-template.md) and [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md).
 
-### A. DTOs & Entities
+### A. DTOs & Entities with Custom Logic
 
-**Strategy:** Verify `@Builder`, getters, setters, `equals/hashCode`.
+**Strategy:** Only test DTOs/entities that contain custom constructors, validation, builders, or domain behavior (skip trivial data-carrier records).
 
 ```java
 @Test
 void givenBuilder_whenBuildEntity_thenAllFieldsSet() {
     MyEntity entity = MyEntity.builder()
-        .id(1L)
-        .name("test")
+        .id(VALID_ID)
+        .name(VALID_NAME)
         .build();
-    
-    Assertions.assertThat(entity.getId()).isEqualTo(1L);
-    Assertions.assertThat(entity.getName()).isEqualTo("test");
+
+    Assertions.assertThat(entity.getId()).isEqualTo(VALID_ID);
+    Assertions.assertThat(entity.getName()).isEqualTo(VALID_NAME);
 }
 ```
 
@@ -149,7 +144,7 @@ See [references/CHECKLIST.md](references/CHECKLIST.md) for detailed patterns.
 | Verify single call | `Mockito.verify(mock)` — defaults to exactly one invocation; do not append `Mockito.times(1)` |
 | Verify N calls | `Mockito.verify(mock, Mockito.times(N))` only when N != 1 |
 | Verify negative flow | `Mockito.verify(mock, Mockito.never())` or `Mockito.verifyNoInteractions(mock)` |
-| No static imports | Use `Mockito.doReturn()`, `Assertions.assertThat()` |
+| Static imports | Default: use `Mockito.doReturn()`, `Assertions.assertThat()`; adapt consistently if modifying an existing file that uses explicit static imports; never wildcard `*` |
 
 ### D. Immutability (CRITICAL)
 
@@ -221,6 +216,8 @@ Do not define mutable fixtures as class fields or in `@BeforeEach`; shared mutab
 
 Repeat this cycle:
 
+See [references/COMMANDS.md](references/COMMANDS.md) for full Maven, Gradle, and `diff-cover` commands.
+
 ### Step 1: Run tests with coverage
 
 ```bash
@@ -234,13 +231,14 @@ mvn clean verify -pl <module>
 ### Step 2: Check delta coverage
 
 ```bash
-# Generate diff
-git diff origin/master > target/site/jacoco/diff.patch
+# Detect repository default base branch dynamically
+BASE_BRANCH="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)"
 
-# Run diff-cover
-diff-cover target/site/jacoco/jacoco.xml \
-    --compare-branch origin/master \
-    --diff-file target/site/jacoco/diff.patch
+# Maven
+diff-cover target/site/jacoco/jacoco.xml --compare-branch="$BASE_BRANCH"
+
+# Gradle
+diff-cover build/reports/jacoco/test/jacocoTestReport.xml --compare-branch="$BASE_BRANCH"
 ```
 
 **Decision tree:**
@@ -263,7 +261,7 @@ For each missing line:
 
 ## Phase 5: Self-Review
 
-Apply code review protocols to generated tests.
+Apply [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md) to generated tests.
 
 ### Checklist
 
@@ -271,7 +269,7 @@ Apply code review protocols to generated tests.
 |-------|-----|
 | Magic strings/numbers | Extract to `private static final` constants (or `TestObjectFactory`) |
 | `@Autowired` usage | Replace with `@InjectMocks` |
-| Static imports | Remove, use class names |
+| Static imports | Default: none in new test files; match existing file's explicit static imports if editing legacy tests; never wildcard `*` |
 | `StringUtils.EMPTY` | Use for empty string literals |
 | Mutable object reuse | Apply ArgumentCaptor pattern |
 | Mock return == assertion expectation | Build two distinct instances (see Phase 3.E) |
@@ -280,12 +278,11 @@ Apply code review protocols to generated tests.
 | `Mockito.verify(mock, Mockito.times(1))` | Simplify to `Mockito.verify(mock)` |
 | Shared mutable `@BeforeEach` fixture | Replace with static factory method per test |
 
-### Review against global rules
+### Review against engineering standards
 
-Follow `Rules for Agent` (Strict Architect Persona):
-- DRY: No duplicate test setup
+- DRY: Extract shared fixture builders (`TestObjectFactory`)
 - Naming: `given_when_then` format
-- Assertions: Use AssertJ fluent API
+- Assertions: Use AssertJ fluent API (`usingRecursiveComparison()` for multi-field objects)
 
 ---
 
@@ -306,6 +303,8 @@ diff-cover Summary:
   Total: [X]% coverage on changed lines
   Missing: [list any uncovered lines or "none"]
 ```
+
+**Next Skill:** Use the **commit-message-generator** skill once tests and review pass to create a conventional commit.
 
 ### Failure output
 
@@ -362,7 +361,7 @@ Assertions.assertThatThrownBy(() -> service.method(null))
 
 ## Tone & Style
 
-- **Strict TDD.** Every public method needs tests.
+- **Strict TDD.** Every public method with behavior needs tests.
 - **100% delta coverage.** No exceptions without documented justification.
-- **Immutability first.** ArgumentCaptor over mutable references.
-- Follow `Rules for Agent` (Strict Architect Persona).
+- **Immutability first.** `ArgumentCaptor` and independent instances over shared mutable references.
+- **Strict Architect Persona.** Prioritize isolation, determinism, and clear failure diagnostics.

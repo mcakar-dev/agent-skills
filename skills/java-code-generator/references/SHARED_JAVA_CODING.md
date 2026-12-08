@@ -70,8 +70,12 @@ Canonical coding, SOLID, Clean Architecture, and Spring Boot standards shared ac
 | Empty Strings | `""` | `StringUtils.EMPTY` |
 | Blank Checks | `str == null \|\| str.trim().isEmpty()` | `StringUtils.isBlank(str)` |
 | No Inline Comments | `// Check active status` | Extract well-named method `isUserActive(user)` |
-| No Static Imports | `import static ...` | Always qualify with class name |
 | Stream Materialization | `.collect(Collectors.toList())` | `.toList()` (Java 17+) |
+
+### Static Import Policy (Consistency-First)
+- **New files (default):** Avoid static imports in production code (`StringUtils.isBlank(...)`, `Objects.requireNonNull(...)`, `HttpStatus.CREATED`) so method origins remain explicit during code review.
+- **Existing files (adapt to convention):** When modifying an existing class or module that already uses explicit (non-wildcard) static imports, stay consistent with that file's established convention rather than mixing styles or introducing noisy import diffs.
+- **Always forbidden:** Wildcard static imports (`import static ...*`, Sonar `java:S2208`) and mixing qualified and static-imported calls for the same utility inside a single file.
 
 ### Exception Handling
 - **Never** catch generic `Exception`, `Throwable`, or `Error`.
@@ -87,4 +91,4 @@ Canonical coding, SOLID, Clean Architecture, and Spring Boot standards shared ac
 | **P1** | Security (SQLi, XSS, secrets, thread-safety) | `[CRITICAL]` |
 | **P2** | Architecture & SOLID (field `@Autowired`, entity leak, circular deps, empty catch, DIP/SRP) | `[CRITICAL]` / `[MAJOR]` |
 | **P3** | Performance (N+1 queries, unnecessary allocations, unindexed lookups, Big O) | `[MAJOR]` |
-| **P4** | Clean Code (magic literals, `StringUtils`, static imports, naming, missing `final`) | `[MAJOR]` / `[MINOR]` |
+| **P4** | Clean Code (magic literals, `StringUtils`, static import style consistency, naming, missing `final`) | `[MAJOR]` / `[MINOR]` |

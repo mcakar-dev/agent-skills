@@ -2,21 +2,26 @@
 set -euo pipefail
 
 # ── Constants ────────────────────────────────────────────────────────────────
-readonly SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
-readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+readonly SCRIPT_NAME
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly SCRIPT_DIR
 readonly LOG_PREFIX="[${SCRIPT_NAME}]"
 readonly EXIT_SUCCESS=0
 readonly EXIT_GENERAL_ERROR=1
 readonly EXIT_USAGE_ERROR=2
 readonly EXIT_MISSING_DEPENDENCY=127
 
+VERBOSE="false"
+POSITIONAL_ARGS=()
+
 # ── Logging ──────────────────────────────────────────────────────────────────
-log_info()  { echo "${LOG_PREFIX} INFO:  $*" >&2; }
-log_warn()  { echo "${LOG_PREFIX} WARN:  $*" >&2; }
-log_error() { echo "${LOG_PREFIX} ERROR: $*" >&2; }
+log_info()  { printf '%s INFO:  %s\n' "$LOG_PREFIX" "$*" >&2; }
+log_warn()  { printf '%s WARN:  %s\n' "$LOG_PREFIX" "$*" >&2; }
+log_error() { printf '%s ERROR: %s\n' "$LOG_PREFIX" "$*" >&2; }
 log_debug() {
-    if [[ "${VERBOSE:-false}" == "true" ]]; then
-        echo "${LOG_PREFIX} DEBUG: $*" >&2
+    if [[ "$VERBOSE" == "true" ]]; then
+        printf '%s DEBUG: %s\n' "$LOG_PREFIX" "$*" >&2
     fi
 }
 
@@ -24,14 +29,6 @@ die() {
     log_error "$@"
     exit "$EXIT_GENERAL_ERROR"
 }
-
-# ── Cleanup ──────────────────────────────────────────────────────────────────
-cleanup() {
-    local exit_code=$?
-    log_debug "Cleaning up..."
-    exit "$exit_code"
-}
-trap cleanup EXIT
 
 # ── Functions ────────────────────────────────────────────────────────────────
 usage() {
@@ -65,7 +62,7 @@ parse_args() {
                 exit "$EXIT_SUCCESS"
                 ;;
             -v|--verbose)
-                VERBOSE=true
+                VERBOSE="true"
                 shift
                 ;;
             --)
@@ -82,10 +79,11 @@ parse_args() {
                 ;;
         esac
     done
+    POSITIONAL_ARGS=("$@")
 }
 
 validate_input() {
-    log_debug "Validating input..."
+    log_debug "Validating input (${#POSITIONAL_ARGS[@]} positional arg(s))..."
 }
 
 do_work() {

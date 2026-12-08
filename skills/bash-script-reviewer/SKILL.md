@@ -1,6 +1,7 @@
 ---
 name: bash-script-reviewer
 description: Reviews shell scripts for Clean Code, SOLID, DRY, KISS, and YAGNI violations. Use when the user requests script review, mentions bash/shell code quality, or wants to fix script issues.
+compatibility: Requires git; bash and shellcheck recommended
 ---
 
 # Script Review
@@ -8,10 +9,10 @@ description: Reviews shell scripts for Clean Code, SOLID, DRY, KISS, and YAGNI v
 ## When to use this skill
 
 Activate when the user wants to:
-- Review shell scripts (Bash, Zsh, sh)
+- Review shell scripts (Bash, Zsh, sh), including extensionless scripts with shell shebangs
 - Analyze script quality and maintainability
 - Fix violations of Clean Code, SOLID, DRY, KISS, YAGNI
-- Perform security audit on scripts
+- Perform a security audit on scripts
 - Refactor complex scripts
 
 ## Workflow
@@ -32,8 +33,8 @@ Script Review Progress:
 
 ## Phase 0: Check Input
 
-1. Check if the user provided specific script file(s) to review.
-2. **IF specific input provided:** Skip Phase 1, proceed to Phase 2.
+1. Check if the user provided specific script file(s) or pasted code to review.
+2. **IF specific input provided:** Read the file(s) directly (and optionally check `git diff --staged <path>` / `git diff <path>` if reviewing changes only), then proceed to Phase 2.
 3. **IF no input:** Proceed to Phase 1.
 
 ---
@@ -43,23 +44,16 @@ Script Review Progress:
 ### Fetch changes
 
 ```bash
-git diff --staged --name-only -- "*.sh" "*.bash" "*.zsh"
+git diff --staged --name-only
 ```
+
+Filter to shell scripts (files matching `*.sh`, `*.bash`, `*.zsh` OR extensionless files whose first line matches `^#!.*(bash|sh|zsh)`).
 
 **Decision tree:**
-- **IF empty:** STOP. Output: `"No staged script changes found. Please stage your changes (git add) or specify the script path to review."`
-- **IF files found:** Proceed.
-
-### Retrieve diff
-
-```bash
-git diff --staged -- "*.sh" "*.bash" "*.zsh"
-```
-
-For specific paths:
-```bash
-git diff <path>
-```
+- **IF staged shell scripts found:** Retrieve diff with `git diff --staged -- <files>`.
+- **IF staged empty:** Check unstaged changes with `git diff --name-only` (and untracked scripts via `git ls-files --others --exclude-standard`):
+  - **IF unstaged/untracked shell scripts found:** Notify the user — `"No staged script changes found. Reviewing unstaged/untracked script changes instead."` — and inspect `git diff -- <files>` or file contents directly.
+  - **IF both empty:** STOP. Output: `"No script changes found. Stage your changes (git add) or specify a script path to review."`
 
 ### Exclusion filters
 
@@ -68,41 +62,36 @@ Ignore these patterns:
 - `.git/hooks/` (unless explicitly requested)
 - Generated scripts
 
-**Strict Rule:** Only review modified lines + 5 lines of context for full understanding.
+**Strict Rule:** When reviewing diffs, focus on modified lines + 5 lines of context (plus any called helper/trap affected by the change).
 
 ---
 
 ## Phase 2: Analysis
 
-Evaluate every change against these criteria. See [references/CHECKLIST.md](references/CHECKLIST.md) for detailed rules.
+Evaluate every script against [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) and [references/CHECKLIST.md](references/CHECKLIST.md).
+
+### Static checks (run when available)
+
+```bash
+bash -n <script>
+shellcheck -s bash <script>
+```
 
 ### Priority order
 
 | Priority | Category | Examples |
 |----------|----------|----------|
-| **P1** | Security | Command injection, unquoted variables, eval usage |
-| **P2** | Clean Code | Function extraction, naming, readability |
-| **P3** | DRY | Duplicate code blocks, repeated patterns |
-| **P4** | KISS | Over-engineering, unnecessary complexity |
-| **P5** | YAGNI | Unused functions, speculative features |
-
-### Core principle checks
-
-| Principle | Question to Ask |
-|-----------|-----------------|
-| **Clean Code** | Is the intent immediately clear? |
-| **SOLID/SRP** | Does each function do ONE thing? |
-| **DRY** | Is any logic duplicated? |
-| **KISS** | Is this the simplest solution? |
-| **YAGNI** | Is this feature actually needed now? |
+| **P1** | Security | Unquoted `"$var"`, `eval`, unsafe `rm`/temp files, hardcoded secrets |
+| **P2** | Error Handling | Missing `set -euo pipefail`, SC2155, silent `cd`, trailing-slash symlink bugs |
+| **P3** | Clean Code / SRP | Function > 50 lines, `main()` > 20 lines, missing `local`, magic literals |
+| **P4** | DRY | Duplicate 3+ line blocks, repeated patterns |
+| **P5** | KISS / YAGNI | Over-engineering, useless `cat`, unused functions/variables |
 
 ---
 
 ## Phase 3: Reporting
 
-**Do not summarize. Do not praise.** Output strictly in this format:
-
-Use template: [assets/review-template.md](assets/review-template.md)
+**No prose praise or conversational summary.** Output strictly using [assets/review-template.md](assets/review-template.md):
 
 ### Issue block format
 
@@ -112,11 +101,11 @@ Use template: [assets/review-template.md](assets/review-template.md)
 > **Code Under Review:**
 > ```bash
 > # The specific lines that are problematic
-> function bad_function() { ... }
+> bad_function() { ... }
 > ```
 
 * **Severity:** `[CRITICAL / MAJOR / MINOR]`
-* **Principle:** `[CLEAN_CODE / SOLID / DRY / KISS / YAGNI / SECURITY]`
+* **Principle:** `[SECURITY / ERROR_HANDLING / CLEAN_CODE / SOLID / DRY / KISS / YAGNI]`
 * **Issue:** [Concise explanation of *why* this violates the principle.]
 * **Correction:**
     ```bash
@@ -130,41 +119,30 @@ Use template: [assets/review-template.md](assets/review-template.md)
 
 | Severity | Criteria |
 |----------|----------|
-| **CRITICAL** | Security vulnerability, data loss risk, script breakage |
-| **MAJOR** | Principle violation, maintainability problem, potential bugs |
-| **MINOR** | Style issue, minor optimization, readability improvement |
+| **CRITICAL** | Security vulnerability, data loss risk, missing `set -euo pipefail`, unquoted destructive variables |
+| **MAJOR** | Principle violation, SC2155, missing `local`, missing shebang, magic literals, long functions |
+| **MINOR** | Hardcoded `#!/bin/bash`, line > 120 chars, style issue, minor KISS/YAGNI cleanup |
 
 ---
 
 ## Phase 4: Verification
 
 1. **Silence on Success:** If a file adheres to all rules, output: `✅ [Filename]: No issues found.`
-2. **No Fluff:** Do not output phrases like "Overall good job" or "Nice script."
-3. **Actionable Negatives Only:** Only output problems with solutions.
+2. **No Fluff:** Never output `"Overall good job"` or `"Nice script."`
+3. **Actionable Negatives Only:** Output only defects with working corrections.
 
 ---
 
 ## Phase 5: Output
 
-### Extract issue key
+### Extract issue key (optional for non-issue repos)
 
-1. Get branch name:
-   ```bash
-   git rev-parse --abbrev-ref HEAD
-   ```
-2. Extract Jira key pattern (e.g., `ABC-1234`) from branch name.
-3. **IF output is `HEAD`:** Detached HEAD state — ask user to provide the issue key manually.
-4. **IF no key found:** Ask user to provide issue key.
+1. Get branch name: `git rev-parse --abbrev-ref HEAD`
+2. If not `HEAD` (detached state), search branch name and user prompt for Jira (`[A-Z]+-[0-9]+`) or GitHub (`#[0-9]+` / `issue-[0-9]+`) keys.
+3. **IF key found:** Save report to `<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md`.
+4. **IF no key found (or detached `HEAD`):** Ask the user whether to provide an issue key, save under `<workspace_root>/ai/local/review/review-<YYYY-MM-DD-HHmm>.md`, or output in chat only.
 
-### Save review file
-
-> **`<workspace_root>`**: VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
-
-```
-<workspace_root>/ai/<issue-key>/review/review-<YYYY-MM-DD-HHmm>.md
-```
-
-Example: `ai/EIN-1588/review/review-2026-01-29-0200.md`
+> **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise `git rev-parse --show-toplevel`.
 
 ---
 
@@ -179,40 +157,29 @@ Would you like me to:
 1. Apply all fixes automatically?
 2. Show detailed explanation for specific issues?
 3. Refactor the entire script following best practices?
+4. Generate a commit message after fixes are staged? (invoke: **commit-message-generator**)
 ```
 
 ---
 
 ## Quick reference
 
-### Common commands
-
-| Action | Command |
-|--------|---------|
-| Staged script changes | `git diff --staged -- "*.sh"` |
-| File names only | `git diff --staged --name-only -- "*.sh"` |
-| Specific file | `git diff <path>` |
-| Syntax check | `bash -n script.sh` |
-| Lint with shellcheck | `shellcheck script.sh` |
-
-### Severity quick guide
-
 | Find | Severity | Principle |
 |------|----------|-----------|
 | Unquoted `$variable` | CRITICAL | SECURITY |
 | `eval` usage | CRITICAL | SECURITY |
-| Function > 50 lines | MAJOR | CLEAN_CODE |
-| Duplicated code block | MAJOR | DRY |
-| Nested if > 3 levels | MAJOR | KISS |
-| Unused function | MINOR | YAGNI |
-| Magic numbers | MINOR | CLEAN_CODE |
-| No error handling | MAJOR | CLEAN_CODE |
+| Missing `set -euo pipefail` | CRITICAL | ERROR_HANDLING |
+| Missing `local` in function | MAJOR | CLEAN_CODE |
+| Function > 50 lines / `main()` > 20 lines | MAJOR | SOLID / SRP |
+| SC2155 (`readonly x=$(...)`) | MAJOR | ERROR_HANDLING |
+| Magic numbers/strings | MAJOR | CLEAN_CODE |
+| Missing shebang | MAJOR | ERROR_HANDLING |
+| Hardcoded `#!/bin/bash` | MINOR | PORTABILITY |
+| Unused function/variable | MINOR | YAGNI |
 
 ---
 
 ## Tone & Style
 
 - **Radical Candor.** No fluff. No pleasantries. Go straight to flaws.
-- **Strict Technical Lead.** Do not use "Great job" or "Nice script."
-- **Teach on CRITICAL.** Explain security/architectural implications for every critical issue.
-- **Provide working solutions.** Every issue must have a correction.
+- **Strict Technical Lead.** Teach the security/architectural implication for every CRITICAL issue and provide working fixes.

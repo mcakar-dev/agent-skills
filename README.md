@@ -50,7 +50,11 @@ story-splitter  ──►  document-generator  ──►  java-code-generator
                                                       │
                                               java-code-reviewer
                                                       │
-                                              java-unit-test-writer
+                                            java-unit-test-writer
+                                                      │
+                                          commit-message-generator
+
+bash-script-generator  ──►  bash-script-reviewer  ──►  commit-message-generator
 ```
 
 | Trigger | Skill | Produces | Next Skill |
@@ -59,8 +63,10 @@ story-splitter  ──►  document-generator  ──►  java-code-generator
 | Jira issue | `document-generator` | `doc_<KEY>_ENG.md`, `doc_<KEY>_TR.md` | `java-code-generator` |
 | TDD document ready | `java-code-generator` | Source + test files | `java-code-reviewer` |
 | Code changes staged | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
-| React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | — |
-| Script changes staged | `bash-script-reviewer` | `review-<timestamp>.md` | — |
+| Unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` |
+| React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
+| Shell script requested | `bash-script-generator` | `<script>.sh` + tests | `bash-script-reviewer` |
+| Script changes staged | `bash-script-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
 | Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js` | — |
 
 ## Supported IDEs

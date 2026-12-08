@@ -28,8 +28,8 @@ public ResponseEntity<User> createUser(@RequestBody UserDto dto) {
 **Fix:**
 ```java
 @PostMapping("/users")
-public ResponseEntity<User> createUser(@RequestBody UserDto dto) {
-    return ResponseEntity.ok(userService.createUser(dto));
+public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(userService.createUser(request));
 }
 ```
 
@@ -277,7 +277,7 @@ list.stream()
 list.stream()
     .filter(predicate)
     .map(mapper)
-    .collect(Collectors.toList());
+    .toList();
 ```
 
 ---
@@ -422,11 +422,18 @@ Mockito.doReturn(externalDto).when(mapper).toExternal(requestDto);
 
 **Fix:**
 ```java
-Mockito.doReturn(externalDto).when(mapper).toExternal(Mockito.any(RequestDto.class));
-// verify the actual argument separately
-ArgumentCaptor<RequestDto> captor = ArgumentCaptor.forClass(RequestDto.class);
-Mockito.verify(mapper).toExternal(captor.capture());
-Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(requestDto);
+ExternalDto stubbedExternalDto = ExternalDto.builder().code(CODE_ABC).build();
+ExternalDto expectedExternalDto = ExternalDto.builder().code(CODE_ABC).build();
+ClientResponse clientResponse = ClientResponse.builder().status(STATUS_OK).build();
+
+Mockito.doReturn(stubbedExternalDto).when(mapper).toExternal(Mockito.any(RequestDto.class));
+Mockito.doReturn(clientResponse).when(client).call(Mockito.any(ExternalDto.class));
+
+service.process(requestDto);
+
+ArgumentCaptor<ExternalDto> captor = ArgumentCaptor.forClass(ExternalDto.class);
+Mockito.verify(client).call(captor.capture());
+Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expectedExternalDto);
 ```
 
 ---
