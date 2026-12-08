@@ -17,7 +17,9 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 | `java-code-generator` | Generates Java code following TDD and Clean Architecture principles |
 | `java-code-reviewer` | Reviews Java code for Clean Code, OOP, SOLID, and Design Pattern violations |
 | `java-unit-test-writer` | Generates unit tests with 100% delta coverage following TDD practices |
+| `react-code-generator` | Generates React and TypeScript code following TDD, Clean Architecture, and SOLID principles |
 | `react-code-reviewer` | Reviews React/TypeScript frontend code for security, hooks correctness, performance, and Clean Code violations |
+| `react-unit-test-writer` | Generates React/TypeScript component, hook, and adapter tests using Vitest/Jest and React Testing Library |
 | `skill-creator` | Creates new Agent Skills following the open specification |
 | `story-splitter` | Splits requirements into INVEST-compliant user stories using vertical slicing |
 
@@ -46,13 +48,11 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
 Skills are designed to be composed in sequence. Each skill's final phase references the next recommended skill:
 
 ```
-story-splitter  ──►  document-generator  ──►  java-code-generator
-                                                      │
-                                              java-code-reviewer
-                                                      │
-                                            java-unit-test-writer
-                                                      │
-                                          commit-message-generator
+story-splitter  ──►  document-generator  ──►  java-code-generator  ──►  java-code-reviewer  ──►  java-unit-test-writer  ──►  commit-message-generator
+                                  │
+                                  ├──►  react-code-generator  ──►  react-code-reviewer  ──►  react-unit-test-writer  ──►  commit-message-generator
+                                  │
+                                  └──►  demo-generator
 
 bash-script-generator  ──►  bash-script-reviewer  ──►  commit-message-generator
 
@@ -62,11 +62,13 @@ blog-post-writer  ──►  blog-post-reviewer
 | Trigger | Skill | Produces | Next Skill |
 |---------|-------|---------|-----------|
 | Large requirement | `story-splitter` | `stories_<KEY>.md` | `document-generator` |
-| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `bash-script-generator` / `demo-generator` |
-| TDD document ready | `java-code-generator` | Source + test files | `java-code-reviewer` |
-| Code changes staged | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
-| Unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` |
-| React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
+| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `react-code-generator` / `bash-script-generator` / `demo-generator` |
+| TDD document ready (Java) | `java-code-generator` | Source + test files | `java-code-reviewer` |
+| Code changes staged (Java) | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
+| Java unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` |
+| React feature / TDD ready | `react-code-generator` | Components, hooks, adapters + tests | `react-code-reviewer` |
+| React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `react-unit-test-writer` |
+| React unit tests & coverage green | `react-unit-test-writer` | `*.test.tsx` / `*.test.ts` + coverage | `commit-message-generator` |
 | Shell script requested | `bash-script-generator` | `<script>.sh` + tests | `bash-script-reviewer` |
 | Script changes staged | `bash-script-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
 | Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js` (`TR`, `ENG`, or `TR+ENG`) | — |
@@ -178,7 +180,7 @@ Run the automated skill validator, shared standards sync check, and isolated tes
 # Verify shared standards are in sync
 bash scripts/sync-shared.sh --check
 
-# Validate all skills (frontmatter, line budget, links, orphans, fences, hygiene)
+# Validate all skills (frontmatter, line budget, links, orphans, fences, hygiene, README parity)
 bash scripts/validate-skills.sh
 
 # Run isolated installer and validator test suites

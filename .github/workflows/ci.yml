@@ -18,14 +18,19 @@ jobs:
 
       - name: Check Bash syntax
         run: |
-          bash -n scripts/*.sh scripts/lib/*.sh skills/skill-creator/scripts/scaffold.sh
+          bash -n scripts/*.sh scripts/lib/*.sh
+          while IFS= read -r skill_script; do
+            bash -n "$skill_script"
+          done < <(find skills -path '*/scripts/*.sh' -type f | sort)
 
       - name: Run ShellCheck
-        uses: ludeeus/action-shellcheck@master
-        with:
-          scandir: ./scripts
-          additional_files: scripts/lib/common.sh scripts/lib/config.sh scripts/lib/interactive.sh scripts/lib/operations.sh scripts/lib/validation.sh skills/skill-creator/scripts/scaffold.sh
-          check_together: yes
+        run: |
+          command -v shellcheck >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y shellcheck)
+          files=(scripts/*.sh scripts/lib/*.sh)
+          while IFS= read -r skill_script; do
+            files+=("$skill_script")
+          done < <(find skills -path '*/scripts/*.sh' -type f | sort)
+          shellcheck -x "${files[@]}"
 
       - name: Verify shared standards are in sync
         run: |

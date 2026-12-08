@@ -179,12 +179,21 @@ See [references/REFERENCE.md](references/REFERENCE.md) for the complete specific
 **Automated Validation & Smoke Check:**
 
 ```bash
-# Run repository skill validator (if present)
+# Validate the new skill cleanly in isolation
 bash scripts/validate-skills.sh --skill <skill-name>
+
+# Run full repository validation (includes [SYNC] and [README] catalog parity)
+bash scripts/validate-skills.sh
 
 # Or run the Agent Skills reference validator
 skills-ref validate ./<skill-name>
 ```
+
+**Repository Integration Checklist (when adding a skill to this repository):**
+- [ ] Added `<skill-name>` alphabetically to `README.md` (`## Available Skills` + `## Skill Chains` if chained)
+- [ ] Synced any cross-skill standards via `shared/manifest.conf` and `bash scripts/sync-shared.sh` (never edited `references/SHARED_*.md` directly)
+- [ ] Updated upstream/downstream skill `Next Skill` handoff references where applicable
+- [ ] Added Bash 3.2-compatible test cases in `scripts/test_validate_and_sync.sh` if `scripts/` utilities were created
 
 Test activation with 2–3 realistic user prompts (should-trigger and should-not-trigger) to confirm crisp discovery before publishing.
 

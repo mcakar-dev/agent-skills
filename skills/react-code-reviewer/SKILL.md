@@ -77,7 +77,7 @@ Ignore these patterns:
 
 ## Phase 2: Analysis
 
-Evaluate every change against these criteria. See [references/CHECKLIST.md](references/CHECKLIST.md) for detailed rules.
+Evaluate every change against these criteria. See [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md), [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md), and [references/CHECKLIST.md](references/CHECKLIST.md) for detailed rules.
 
 ### Priority order
 
@@ -179,7 +179,7 @@ I have identified [X] issues ([Y] CRITICAL, [Z] MAJOR, [W] MINOR).
 
 Would you like me to:
 1. Apply the CRITICAL fixes automatically?
-2. Generate unit/integration tests for these changes?
+2. Generate unit/component tests for these changes? (invoke: **react-unit-test-writer** skill)
 3. Show detailed architectural implications?
 4. Generate a commit message once fixes are staged? (invoke: **commit-message-generator** skill)
 ```

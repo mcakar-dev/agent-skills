@@ -114,6 +114,7 @@ Documents created:
 
 **Next Skill:** Choose based on the project stack:
 - **java-code-generator** for Java / Spring Boot implementation
+- **react-code-generator** for React / TypeScript frontend implementation
 - **bash-script-generator** for shell automation implementation
 - **demo-generator** when preparing a stakeholder sprint demo
 

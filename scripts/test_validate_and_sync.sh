@@ -136,6 +136,14 @@ else
     fail_test "given_copy_install_when_skill_has_shared_standards_then_installs_shared_references"
 fi
 
+HOME="$inst_home" NO_COLOR=1 bash "$INSTALL_SCRIPT" --ide cursor --skills react-code-generator >/dev/null 2>&1
+if [[ -f "${inst_home}/.cursor/skills/react-code-generator/references/SHARED_REACT_CODING.md" \
+   && -f "${inst_home}/.cursor/skills/react-code-generator/references/SHARED_REACT_TESTING.md" ]]; then
+    pass_test "given_copy_install_when_react_skill_has_shared_standards_then_installs_shared_references"
+else
+    fail_test "given_copy_install_when_react_skill_has_shared_standards_then_installs_shared_references"
+fi
+
 # ==============================================================================
 # validate-skills.sh Tests
 # ==============================================================================
@@ -319,6 +327,65 @@ assert_fails_with \
     "given_private_leak_in_skill_when_validated_then_fails_leak" \
     "[LEAK]" \
     bash "$VALIDATE_SCRIPT" --skills-dir "$fx_leak" --skip-shared-check
+
+# 10. README.md catalog parity checks
+fx_readme_repo="${TEST_ROOT}/fx_readme_repo"
+create_valid_skill "${fx_readme_repo}/skills" "alpha-skill"
+create_valid_skill "${fx_readme_repo}/skills" "beta-skill"
+cat > "${fx_readme_repo}/README.md" << 'EOF'
+# Sample Repo
+
+## Available Skills
+
+| Skill | Description |
+|-------|-------------|
+| `alpha-skill` | Alpha description |
+| `beta-skill` | Beta description |
+
+## Usage
+EOF
+assert_passes \
+    "given_matching_readme_catalog_when_validated_then_passes" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "${fx_readme_repo}/skills" --skip-shared-check
+
+cat > "${fx_readme_repo}/README.md" << 'EOF'
+# Sample Repo
+
+## Available Skills
+
+| Skill | Description |
+|-------|-------------|
+| `alpha-skill` | Alpha description |
+EOF
+assert_fails_with \
+    "given_skill_missing_from_readme_when_validated_then_fails_readme" \
+    "[README]" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "${fx_readme_repo}/skills" --skip-shared-check
+
+assert_passes \
+    "given_missing_readme_entry_when_skip_readme_flag_set_then_passes" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "${fx_readme_repo}/skills" --skip-shared-check --skip-readme-check
+
+cat > "${fx_readme_repo}/README.md" << 'EOF'
+# Sample Repo
+
+## Available Skills
+
+| Skill | Description |
+|-------|-------------|
+| `alpha-skill` | Alpha description |
+| `beta-skill` | Beta description |
+| `ghost-skill` | Removed skill still in README |
+EOF
+assert_fails_with \
+    "given_stale_skill_in_readme_when_validated_then_fails_readme" \
+    "[README]" \
+    bash "$VALIDATE_SCRIPT" --skills-dir "${fx_readme_repo}/skills" --skip-shared-check
+
+# 11. Full live repository validation (all skills + [SYNC] + [README])
+assert_passes \
+    "given_full_repository_when_strict_validate_run_then_passes" \
+    bash "$VALIDATE_SCRIPT"
 
 # ==============================================================================
 # skill-creator/scripts/scaffold.sh Tests

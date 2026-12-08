@@ -37,6 +37,8 @@ Cross-skill standards live in `shared/` and are mapped in `shared/manifest.conf`
 
 - `shared/java-testing-standards.md`
 - `shared/java-coding-standards.md`
+- `shared/react-coding-standards.md`
+- `shared/react-testing-standards.md`
 - `shared/bash-standards.md`
 - `shared/turkish-technical-terms.md`
 
@@ -54,21 +56,36 @@ Cross-skill standards live in `shared/` and are mapped in `shared/manifest.conf`
 
 ---
 
-## 3. Local Verification Checklist
+## 3. New Skill Integration Checklist
+
+After creating a skill under `skills/<skill-name>/`, complete all repository integration steps before opening a pull request:
+
+1. **Author via `skill-creator`:** Follow `skills/skill-creator/SKILL.md` (and optionally scaffold with `bash skills/skill-creator/scripts/scaffold.sh <skill-name> --output ./skills ...`).
+2. **Wire Shared Standards (if applicable):** If the domain shares standards across skills, add or update the canonical file in `shared/`, map it in `shared/manifest.conf`, link `references/SHARED_*.md` from `SKILL.md`, and run `./scripts/sync-shared.sh`.
+3. **Update `README.md` Catalog & Chains:**
+   - Add `<skill-name>` in alphabetical order to the `## Available Skills` table (enforced automatically by `validate-skills.sh` `[README]` check).
+   - Add `<skill-name>` to the `## Skill Chains` diagram and trigger table if it participates in a multi-skill workflow.
+4. **Update Upstream / Downstream Handoffs:** Update `Next Skill` / `Action Triggers` links in related skills (for example, `document-generator`, reviewers, or test writers) so the chain stays bi-directionally connected.
+5. **Test Helper Scripts (if `scripts/` added):** Keep any skill shell scripts Bash 3.2+ compatible and `shellcheck -x` clean, and add test cases to `scripts/test_validate_and_sync.sh` (CI automatically discovers `skills/*/scripts/*.sh`).
+6. **Run Full Verification:** Execute every command in Section 4 below and ensure zero warnings or errors.
+
+---
+
+## 4. Local Verification Checklist
 
 Run all checks locally before opening a pull request:
 
 ```bash
-# 1. Bash syntax check
-bash -n scripts/*.sh scripts/lib/*.sh
+# 1. Bash syntax check (repo scripts and skill helper scripts)
+bash -n scripts/*.sh scripts/lib/*.sh skills/*/scripts/*.sh
 
 # 2. ShellCheck (recommended if installed)
-shellcheck -x scripts/install-skills.sh scripts/sync-shared.sh scripts/validate-skills.sh scripts/lib/*.sh scripts/test_install_skills_interactive.sh scripts/test_validate_and_sync.sh
+shellcheck -x scripts/*.sh scripts/lib/*.sh skills/*/scripts/*.sh
 
 # 3. Verify shared standards sync
 bash scripts/sync-shared.sh --check
 
-# 4. Validate all skills
+# 4. Validate all skills (frontmatter, lines, hygiene, links, orphans, fences, leaks, sync, README parity)
 bash scripts/validate-skills.sh
 
 # 5. Run isolated test suites
@@ -78,7 +95,7 @@ bash scripts/test_validate_and_sync.sh
 
 ---
 
-## 4. Commit Convention
+## 5. Commit Convention
 
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 - `feat(<scope>): ...` for new skills or features

@@ -1,6 +1,6 @@
 # React Code Review Checklist
 
-Detailed review rules organized by priority. Reference this during Phase 2 analysis.
+Detailed review rules organized by priority. Canonical cross-skill standards live in [SHARED_REACT_CODING.md](SHARED_REACT_CODING.md) and [SHARED_REACT_TESTING.md](SHARED_REACT_TESTING.md). Reference this checklist during Phase 2 analysis.
 
 ---
 
@@ -13,6 +13,7 @@ Detailed review rules organized by priority. Reference this during Phase 2 analy
 | Insecure `eval` / `new Function` | Dynamic code execution from user input | Remote code execution vector |
 | Open redirect | `window.location.href = userInput` without validation | Phishing, redirect attacks |
 | Clickjacking via iframe | Rendering untrusted URLs in `<iframe>` without `sandbox` | UI redress attacks |
+| Unsafe `href` / `target="_blank"` | Dynamic `javascript:` / `data:` URLs in `<a href>` or missing `rel="noopener noreferrer"` | Script execution or tabnabbing |
 | Prototype pollution | Merging user objects without sanitization | Property injection on Object.prototype |
 
 ### XSS detection

@@ -51,5 +51,5 @@ I have identified {{TOTAL_ISSUES}} issues ({{CRITICAL_COUNT}} CRITICAL, {{MAJOR_
 
 Would you like me to:
 1. Apply the CRITICAL fixes automatically?
-2. Generate unit/integration tests for these changes?
+2. Generate unit/component tests for these changes? (`react-unit-test-writer`)
 3. Show detailed architectural implications?

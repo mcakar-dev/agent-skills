@@ -7,7 +7,7 @@
 # budget, link, orphan, code-fence, hygiene, leak, and shared-sync rules.
 #
 # Usage:
-#   ./validate-skills.sh [--skill <name>] [--skills-dir <dir>] [--max-lines <N>] [--skip-shared-check]
+#   ./validate-skills.sh [--skill <name>] [--skills-dir <dir>] [--max-lines <N>] [--skip-shared-check] [--skip-readme-check]
 #   ./validate-skills.sh --help
 # ==============================================================================
 
@@ -37,6 +37,7 @@ OPTIONS:
     --skills-dir <dir>      Override skills root directory (default: <repo>/skills)
     --max-lines <N>         Override SKILL.md max line limit (default: 500)
     --skip-shared-check     Skip running scripts/sync-shared.sh --check
+    --skip-readme-check     Skip checking README.md Available Skills catalog parity
     --help, -h              Show this help message
 
 CHECKS:
@@ -48,6 +49,7 @@ CHECKS:
     [FENCE]         Balanced code fences with no broken nested same-length backtick fences
     [LEAK]          No private/internal leaks (Rules for Agent, pf-node-medisa, mcakar-dev)
     [SYNC]          shared/ standards are in sync with skill references/
+    [README]        README.md Available Skills table matches skills/ directory contents
 
 EOF
 }
@@ -610,11 +612,86 @@ validate_single_skill() {
     fi
 }
 
+check_readme_catalog() {
+    local skills_dir="${1%/}"
+    local repo_root
+    repo_root="$(dirname "$skills_dir")"
+    local readme_file="${repo_root}/README.md"
+
+    [[ ! -f "$readme_file" ]] && return 0
+
+    local before_errors="$TOTAL_ERRORS"
+    local disk_skills=()
+    local readme_skills=()
+
+    local had_nullglob=0
+    shopt -q nullglob && had_nullglob=1
+    shopt -s nullglob
+
+    local entry
+    for entry in "$skills_dir"/*; do
+        if [[ -d "$entry" ]]; then
+            disk_skills+=("$(basename "$entry")")
+        fi
+    done
+
+    if [[ $had_nullglob -eq 0 ]]; then
+        shopt -u nullglob
+    fi
+
+    local sk
+    while IFS= read -r sk; do
+        [[ -z "$sk" ]] && continue
+        if [[ ${#readme_skills[@]} -gt 0 ]] && array_has_item "$sk" "${readme_skills[@]}"; then
+            report_issue "$sk" "README" "Duplicate entry '${sk}' in README.md Available Skills table"
+        else
+            readme_skills+=("$sk")
+        fi
+    done < <(awk '
+        /^## Available Skills[[:space:]]*$/ { in_section = 1; next }
+        in_section == 1 && /^## / { exit }
+        in_section == 1 && /^\|[[:space:]]*`/ {
+            line = $0
+            sub(/^\|[[:space:]]*`/, "", line)
+            sub(/`[[:space:]]*\|.*$/, "", line)
+            if (line ~ /^[a-z0-9]+(-[a-z0-9]+)*$/) {
+                print line
+            }
+        }
+    ' "$readme_file")
+
+    if [[ ${#readme_skills[@]} -eq 0 ]]; then
+        report_issue "readme" "README" "No skills found under '## Available Skills' in README.md"
+    else
+        if [[ ${#disk_skills[@]} -gt 0 ]]; then
+            for sk in "${disk_skills[@]}"; do
+                if ! array_has_item "$sk" "${readme_skills[@]}"; then
+                    report_issue "$sk" "README" "Skill '${sk}' is missing from README.md Available Skills table"
+                fi
+            done
+        fi
+
+        for sk in "${readme_skills[@]}"; do
+            if [[ ${#disk_skills[@]} -eq 0 ]] || ! array_has_item "$sk" "${disk_skills[@]}"; then
+                report_issue "$sk" "README" "README.md lists '${sk}' under Available Skills, but skills/${sk}/ does not exist"
+            fi
+        done
+    fi
+
+    echo ""
+    if [[ "$TOTAL_ERRORS" -eq "$before_errors" ]]; then
+        print_success "readme: catalog in sync"
+    else
+        print_error "readme: catalog out of sync"
+    fi
+}
+
 main() {
     local target_skill=""
     local skills_dir="${DEFAULT_REPO_ROOT}/skills"
     local max_lines=500
     local skip_shared="false"
+    local skip_readme="false"
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
@@ -644,6 +721,10 @@ main() {
                 ;;
             --skip-shared-check)
                 skip_shared="true"
+                shift
+                ;;
+            --skip-readme-check)
+                skip_readme="true"
                 shift
                 ;;
             --help|-h)
@@ -701,6 +782,10 @@ main() {
         else
             print_success "shared: in sync"
         fi
+    fi
+
+    if [[ -z "$target_skill" && "$skip_readme" != "true" ]]; then
+        check_readme_catalog "$skills_dir"
     fi
 
     echo ""

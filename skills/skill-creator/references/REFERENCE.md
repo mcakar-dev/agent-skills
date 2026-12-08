@@ -79,12 +79,17 @@ skill-name/
 ## Validation Commands
 
 ```bash
-# Repository validator (frontmatter, lines, links, orphans, fences, hygiene, leaks, shared sync)
+# Single skill check (frontmatter, lines, links, orphans, fences, hygiene, leaks, shared sync)
 bash scripts/validate-skills.sh --skill <skill-name>
+
+# Full repository check (also verifies README.md Available Skills catalog parity)
+bash scripts/validate-skills.sh
 
 # Official reference validator
 skills-ref validate ./<skill-name>
 ```
+
+When publishing a new skill in this repository, also update `README.md` (`Available Skills` and `Skill Chains`), wire any shared rules through `shared/manifest.conf`, and link upstream/downstream handoffs.
 
 ## External References
 
