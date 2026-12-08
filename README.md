@@ -23,17 +23,17 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 
 ## Output Structure
 
-Skills that produce file artifacts write their output under a unified `ai/` directory in the workspace root:
+Skills that produce file artifacts write their output under a unified `ai/` directory in the workspace root (using `<ISSUE_KEY>` when tracked by Jira/GitHub, or `<slug>` / `local` otherwise):
 
 ```
-<workspace_root>/ai/<ISSUE_KEY>/
-├── document/          — Technical Design Documents, story breakdowns
-│   ├── doc_<ISSUE_KEY>_ENG.md
-│   ├── doc_<ISSUE_KEY>_TR.md
-│   └── stories_<ISSUE_KEY>.md
+<workspace_root>/ai/<ISSUE_KEY|local>/
+├── document/          — Technical Design Documents (TR, ENG, or both), story breakdowns
+│   ├── doc_<KEY>_ENG.md
+│   ├── doc_<KEY>_TR.md
+│   └── stories_<KEY>.md
 ├── review/            — Code review reports, script review reports
 │   └── review-<YYYY-MM-DD-HHmm>.md
-└── demo/              — Interactive sprint demo presentations
+└── demo/              — Interactive sprint demo presentations (or demo/tr/ & demo/en/ for TR+ENG)
     ├── index.html
     ├── style.css
     └── app.js
@@ -55,19 +55,22 @@ story-splitter  ──►  document-generator  ──►  java-code-generator
                                           commit-message-generator
 
 bash-script-generator  ──►  bash-script-reviewer  ──►  commit-message-generator
+
+blog-post-writer  ──►  blog-post-reviewer
 ```
 
 | Trigger | Skill | Produces | Next Skill |
 |---------|-------|---------|-----------|
 | Large requirement | `story-splitter` | `stories_<KEY>.md` | `document-generator` |
-| Jira issue | `document-generator` | `doc_<KEY>_ENG.md`, `doc_<KEY>_TR.md` | `java-code-generator` |
+| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `bash-script-generator` / `demo-generator` |
 | TDD document ready | `java-code-generator` | Source + test files | `java-code-reviewer` |
 | Code changes staged | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
 | Unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` |
 | React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
 | Shell script requested | `bash-script-generator` | `<script>.sh` + tests | `bash-script-reviewer` |
 | Script changes staged | `bash-script-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
-| Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js` | — |
+| Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js` (`TR`, `ENG`, or `TR+ENG`) | — |
+| Blog post requested | `blog-post-writer` | `_posts/<YYYY-MM-DD>-<slug>.md` | `blog-post-reviewer` |
 
 ## Supported IDEs
 

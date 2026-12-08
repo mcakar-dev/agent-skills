@@ -61,14 +61,14 @@ Use horizontal rules between major sections:
 ### Code Blocks
 
 Always specify language:
-```markdown
+````markdown
 ```java
 public class Example {}
 ```
-```
+````
 
 Use modern language versions:
-- Java 21+
+- Java 17/21+
 - Python 3.12+
 - TypeScript 5+
 
@@ -107,8 +107,8 @@ Use modern language versions:
 ---
 title: "Mastering [Topic]: [Catchy Subtitle]"
 description: "[One sentence benefit, < 160 chars]"
-image: "./../assets/img/posts/[YYYY-MM-DD]-[slug].png"
-date: [YYYY-MM-DD] 00:00:00 +0300
+image: "/assets/img/posts/[YYYY-MM-DD]-[slug].png"
+date: [YYYY-MM-DD] 00:00:00 <TZ_OFFSET>
 categories: [[Main], [Sub]]
 tags: [ tag1, tag2, tag3 ]
 ---

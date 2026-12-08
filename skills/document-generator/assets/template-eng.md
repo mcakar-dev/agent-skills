@@ -147,7 +147,7 @@ sequenceDiagram
 
 ## 8. Definition of Done (DoD)
 
-* [ ] Unit Tests (Coverage > 80%)
+* [ ] Unit Tests (100% delta coverage on new/modified lines; project threshold met)
 * [ ] Integration Tests (Happy + Sad + Edge)
 * [ ] Performance Benchmarks met
 * [ ] Security Scan Passed

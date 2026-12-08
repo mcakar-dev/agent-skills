@@ -19,9 +19,9 @@ Detailed review rules organized by priority. Reference this during Phase 2 and P
 // BAD — Teaching readers a vulnerability
 String query = "SELECT * FROM users WHERE id = " + userId;
 
-// GOOD — Safe parameterized query
-@Query("SELECT u FROM User u WHERE u.id = :id")
-User findById(@Param("id") Long id);
+// GOOD — Safe parameterized custom query (built-in findById(Long) already returns Optional<User>)
+@Query("SELECT u FROM User u WHERE u.email = :email")
+Optional<User> findByEmail(@Param("email") String email);
 ```
 
 ---
@@ -165,7 +165,7 @@ private static final String ROLE_ADMIN = "ADMIN";
 
 ---
 
-## P6: Spring Boot Specific (CRITICAL/MAJOR)
+## P6: Spring Boot Specific (CRITICAL/MAJOR — Java/Spring Articles Only)
 
 ### Version Compatibility
 
@@ -182,7 +182,16 @@ private static final String ROLE_ADMIN = "ADMIN";
 @Autowired
 private UserService userService;
 
-// GOOD — Constructor injection with Lombok
+// GOOD — Explicit constructor injection
+public class UserController {
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+}
+
+// ALSO GOOD — Constructor injection with Lombok
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;

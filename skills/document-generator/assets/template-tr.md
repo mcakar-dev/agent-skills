@@ -147,7 +147,7 @@ sequenceDiagram
 
 ## 8. Tamamlanma Tanımı (DoD)
 
-* [ ] Unit Test'ler (Coverage > %80)
+* [ ] Unit Test'ler (Yeni/değişen satırlarda %100 delta coverage; proje eşiği karşılandı)
 * [ ] Integration Test'ler (Happy + Sad + Edge)
 * [ ] Performans Benchmark'ları karşılandı
 * [ ] Güvenlik Taraması Geçti

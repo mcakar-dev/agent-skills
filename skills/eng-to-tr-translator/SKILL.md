@@ -15,7 +15,7 @@ Activate when the user wants to:
 
 ## Core Rule
 
-**Keep globally recognized technical terms in English.** Translate headers and body text to Turkish, but preserve technical vocabulary exactly as listed in [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md).
+**Keep globally recognized technical terms in English.** Translate headers and body text to Turkish, while preserving technical vocabulary defined in [references/SHARED_TURKISH_TERMS.md](references/SHARED_TURKISH_TERMS.md) and [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md).
 
 ---
 
@@ -35,57 +35,54 @@ Translation Progress:
 
 ## Phase 1: Input Validation
 
-1. Accept input as one of:
-   - Raw English text (pasted or typed)
+1. Accept input as:
+   - Raw English text (pasted or typed in the prompt)
    - File path to an English `.md`, `.txt`, or other text file
-   - Clipboard content
 
 2. Validate the input is in English. If mixed or unclear, ask: **"Is this text fully in English?"**
 
-3. If an output file path is specified, confirm the path before proceeding.
+3. If an output file path is specified, confirm the path before writing.
 
 ---
 
 ## Phase 2: Technical Term Scan
 
-1. Load the protected terms dictionary from [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md).
+1. Load the protected terms dictionary from [references/SHARED_TURKISH_TERMS.md](references/SHARED_TURKISH_TERMS.md) and [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md).
 
-2. Scan the input text and **tag every occurrence** of a protected technical term.
+2. Scan the input text and **tag every occurrence** of a protected technical term so it stays in English in Phase 3.
 
-3. These tagged terms must **not** be translated in Phase 3.
+3. **Unrecognized technical terms:**
+   - If a term is a globally recognized software engineering term, acronym, or product/protocol name (e.g., `Kafka`, `Redis`, `Idempotency`, `OpenAPI`), **preserve it in English by default** without interrupting the user.
+   - Ask the user **only** if a term is genuinely ambiguous between domain business prose and technical terminology:
+     ```
+     Ambiguous term: "<term>". Keep in English or translate?
+     ```
 
-4. If a term looks technical but is **not** in the dictionary, flag it:
-   ```
-   Unrecognized term: "<term>". Keep in English or translate?
-   ```
-
-5. **Count tagged terms.** Maintain a running total of all protected term occurrences. This count is reported in the Phase 5 output summary.
+4. **Count tagged terms.** Maintain a total of preserved term occurrences for the Phase 5 summary.
 
 ---
 
 ## Phase 3: Translation
 
-Apply these rules strictly:
+Apply these rules strictly (see [references/EXAMPLES.md](references/EXAMPLES.md) for a full documentation example):
 
 ### What to translate
 - Headers and section titles
 - Body text, descriptions, and explanations
-- Bullet point content (non-technical parts)
-- Table cell content (non-technical parts)
+- Bullet point and table cell prose (non-technical parts)
 
 ### What NOT to translate
-- Terms listed in [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md)
-- Code blocks, variable names, file paths
-- Proper nouns (product names, company names)
-- Acronyms (JWT, SSL, API, REST, SOAP, etc.)
+- Terms in [references/SHARED_TURKISH_TERMS.md](references/SHARED_TURKISH_TERMS.md) / [references/TECHNICAL_TERMS.md](references/TECHNICAL_TERMS.md)
+- Code blocks, inline code identifiers, variable names, file paths
+- Proper nouns (product names, company names) and acronyms (`JWT`, `SSL`, `API`, `REST`, `SOAP`)
 
 ### Grammar and style rules
 
 Follow [references/GRAMMAR_RULES.md](references/GRAMMAR_RULES.md) for:
-- Turkish suffix harmony when appending to English terms
+- Turkish apostrophe usage and vowel/consonant harmony on English terms
 - SOV sentence structure
 - Formal register (`siz` form)
-- Apostrophe usage for suffixes on English words
+- Natural mid-sentence casing (acronyms and named patterns keep standard caps; standalone loanwords remain consistent within the document)
 
 ---
 
@@ -115,20 +112,8 @@ Run these checks on the translated output:
    - Input: [source description]
    - Output: [target description]
    - Protected terms preserved: [count]
-   - Flagged terms: [count, if any]
+   - Ambiguous terms clarified: [count, if any]
    ```
-
----
-
-## Quick Reference
-
-| Phase | Purpose |
-|-------|---------|
-| Phase 1 | Validate input text |
-| Phase 2 | Identify and protect technical terms |
-| Phase 3 | Translate to Turkish |
-| Phase 4 | Verify translation quality |
-| Phase 5 | Deliver output |
 
 ---
 
@@ -143,9 +128,9 @@ add a retry mechanism for the endpoint.
 
 ### Output (Turkish)
 ```
-Deploy Pipeline başarısız oldu. Bugfix ile bir Merge Request oluşturun
-ve Feature branch'e Push edin. Endpoint için Timeout'u 5000ms olarak
-ayarlayın ve bir Retry mekanizması ekleyin.
+Deploy pipeline başarısız oldu. Bugfix ile bir Merge Request oluşturun
+ve feature branch'e push edin. Endpoint için timeout'u 5000ms olarak
+ayarlayın ve bir retry mekanizması ekleyin.
 ```
 
 ### Bad Translation (What to avoid)
@@ -160,4 +145,4 @@ isteği oluşturun ve özellik dalına itin.
 
 - Formal register. Use `siz` form for professional documentation.
 - Radical Candor. No fluff.
-- When in doubt about a term, keep it in English.
+- When in doubt about a technical term, keep it in English.

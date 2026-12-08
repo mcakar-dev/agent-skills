@@ -36,10 +36,10 @@ This reference contains the HTML skeletons, CSS, and toggle behavior for each he
                 </div>
 
                 <!-- Content header -->
-                <div class="ps-claim-header">
-                    <span class="ps-active-badge">AKTİF</span>
-                    <span class="ps-claim-num">#[ID]</span>
-                    <span class="ps-claim-type">[Type Description]</span>
+                <div class="ps-item-header">
+                    <span class="ps-active-badge">{{ACTIVE_BADGE}}</span>
+                    <span class="ps-item-id">#{{ID}}</span>
+                    <span class="ps-item-type">[Type Description]</span>
                 </div>
 
                 <div class="ps-sep"></div>
@@ -53,7 +53,7 @@ This reference contains the HTML skeletons, CSS, and toggle behavior for each he
                     <!-- ... more rows ... -->
 
                     <!-- THE KEY FIELD — the one that changes on toggle -->
-                    <div class="psf-row psf-row-participation" id="psKeyRow">
+                    <div class="psf-row psf-row-highlight" id="psKeyRow">
                         <div class="psf-part-inner">
                             <span class="psf-label">[Key Field Label]</span>
                             <span class="psf-value psf-part-value" id="psKeyValue">—</span>
@@ -172,11 +172,11 @@ This reference contains the HTML skeletons, CSS, and toggle behavior for each he
 
 ```javascript
 function applyPhoneState(state) {
-    var isBefore   = state === 'before';
-    var keyRow     = document.getElementById('psKeyRow');
-    var keyValue   = document.getElementById('psKeyValue');
-    var stateLabel = document.getElementById('phoneStateLabel');
-    var glowBg     = document.getElementById('phoneGlowBg');
+    const isBefore   = state === 'before';
+    const keyRow     = document.getElementById('psKeyRow');
+    const keyValue   = document.getElementById('psKeyValue');
+    const stateLabel = document.getElementById('phoneStateLabel');
+    const glowBg     = document.getElementById('phoneGlowBg');
     if (!keyRow || !keyValue) return;
 
     if (isBefore) {
@@ -185,23 +185,27 @@ function applyPhoneState(state) {
         keyValue.textContent = '—';
         keyValue.classList.remove('value-good');
         keyValue.classList.add('value-bad');
-        stateLabel.textContent = '⚠ ESKİ DURUM';
-        stateLabel.classList.remove('label-good');
-        glowBg.classList.remove('glow-green');
+        if (stateLabel) {
+            stateLabel.textContent = BEFORE_LABEL;
+            stateLabel.classList.remove('label-good');
+        }
+        if (glowBg) glowBg.classList.remove('glow-green');
     } else {
         keyRow.classList.remove('state-bad');
         keyRow.classList.add('state-good');
         keyValue.textContent = '…';
-        setTimeout(function () {
+        setTimeout(() => {
             keyValue.textContent = '[correct value] ✓';
             keyValue.classList.add('value-good');
             keyValue.style.animation = 'none';
             void keyValue.offsetWidth;
             keyValue.style.animation = 'valueReveal 0.5s ease forwards';
         }, 150);
-        stateLabel.textContent = '✓ YENİ DURUM';
-        stateLabel.classList.add('label-good');
-        glowBg.classList.add('glow-green');
+        if (stateLabel) {
+            stateLabel.textContent = AFTER_LABEL;
+            stateLabel.classList.add('label-good');
+        }
+        if (glowBg) glowBg.classList.add('glow-green');
     }
 }
 ```
@@ -369,31 +373,30 @@ function applyPhoneState(state) {
 ### JS Toggle Pattern
 
 ```javascript
-var COUNTER_DATA = {
+const COUNTER_DATA = {
     before: {
         stat1: { value: 8,  note: '[bad annotation]',   noteClass: 'stat-note-bad'  },
-        stat2: { value: 2,  note: '',                    noteClass: ''               },
-        // ... per-stat config
+        stat2: { value: 2,  note: '',                   noteClass: ''               }
     },
     after: {
         stat1: { value: 4,  note: '[good annotation] ✓', noteClass: 'stat-note-good' },
-        stat2: { value: 2,  note: '',                     noteClass: ''               },
+        stat2: { value: 2,  note: '',                    noteClass: ''               }
     }
 };
 
 function updateCounters(state) {
-    var data = COUNTER_DATA[state];
+    const data = COUNTER_DATA[state];
     if (!data) return;
-    Object.keys(data).forEach(function (key) {
+    Object.keys(data).forEach((key) => {
         applyCounter('stat' + key, data[key]);
     });
-    var panel = document.getElementById('sysPanel');
+    const panel = document.getElementById('sysPanel');
     if (panel) panel.classList.toggle('panel-good', state === 'after');
 }
 
 function applyCounter(elementId, data) {
-    var el     = document.getElementById(elementId);
-    var noteEl = document.getElementById(elementId + 'Note');
+    const el     = document.getElementById(elementId);
+    const noteEl = document.getElementById(elementId + 'Note');
     if (!el) return;
     el.style.animation = 'none';
     void el.offsetWidth;
@@ -406,7 +409,7 @@ function applyCounter(elementId, data) {
 }
 
 function updateButton(isBefore) {
-    var btn = document.getElementById('sysBtn');
+    const btn = document.getElementById('sysBtn');
     if (!btn) return;
     if (isBefore) {
         btn.className = 'sys-btn sys-btn-locked';

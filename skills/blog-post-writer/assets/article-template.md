@@ -10,8 +10,8 @@ Full skeleton with placeholders for technical blog posts.
 ---
 title: "Mastering [Topic]: [Catchy Subtitle]"
 description: "[One sentence about practical benefit, e.g., 'A hands-on guide to...']"
-image: "./../assets/img/posts/[YYYY-MM-DD]-[slug].png"
-date: [YYYY-MM-DD] 00:00:00 +0300
+image: "/assets/img/posts/[YYYY-MM-DD]-[slug].png"
+date: [YYYY-MM-DD] 00:00:00 <TZ_OFFSET>
 categories: [[Main Category], [Sub Category]]
 tags: [ tag1, tag2, tag3, tag4, tag5 ]
 ---
@@ -20,6 +20,8 @@ tags: [ tag1, tag2, tag3, tag4, tag5 ]
 ---
 
 ## Disclaimer Block
+
+*(Use `{: .prompt-info }` for Jekyll/Chirpy; omit that attribute line for plain Markdown/Hugo/Docusaurus.)*
 
 ```markdown
 > This article had its first draft written by AI, then got the "human touch" to make sure everything's clear, correct, and worth your time.
@@ -97,7 +99,7 @@ Before we dive in, we need to understand [key concepts].
 
 ## Section 3: UML Diagram (Design Patterns Only)
 
-```markdown
+````markdown
 ## **3. UML Diagram**
 
 ```
@@ -115,13 +117,13 @@ Before we dive in, we need to understand [key concepts].
 ```
 
 ---
-```
+````
 
 ---
 
 ## Section X: The Problem (Bad Code)
 
-```markdown
+````markdown
 ## **X. A Real-World Analogy: The "[Problem Name]" Problem**
 
 Imagine you're [scenario]. Without a good pattern, you might end up with:
@@ -140,13 +142,13 @@ if ("type1".equals(someType)) {
 The **[Pattern/Solution Name]** cleans this up beautifully.
 
 ---
-```
+````
 
 ---
 
 ## Section X: Code Example (Good Code)
 
-```markdown
+````markdown
 ## **X. Code Example in [Language]**
 
 Let's turn the analogy into working code.
@@ -186,7 +188,7 @@ public class Application {
 ```
 
 ---
-```
+````
 
 ---
 
@@ -196,7 +198,7 @@ Adapt title based on topic type:
 
 ### Spring Boot Context
 
-```markdown
+````markdown
 ## **Spring Boot Context**
 
 In **Spring Boot**, you rarely hand-roll [concept]. The IoC container already acts as one.
@@ -216,11 +218,11 @@ public class [ConfigClass] {
 Here, Spring decides which bean to create, based on properties.
 
 ---
-```
+````
 
 ### AWS/Serverless Context
 
-```markdown
+````markdown
 ## **AWS Context**
 
 In a **serverless** environment, [concept] works differently because [reason].
@@ -233,11 +235,11 @@ functions:
 ```
 
 ---
-```
+````
 
 ### Database Context
 
-```markdown
+````markdown
 ## **Query Optimization Context**
 
 When using an ORM like **Hibernate**, [concept] translates to:
@@ -253,7 +255,7 @@ public class Entity {
 ```
 
 ---
-```
+````
 
 ---
 
@@ -333,10 +335,10 @@ public class Entity {
 ```markdown
 ## **GitHub Example**
 
-You can find the complete, working code example in my public GitHub repository. Feel free to clone it and experiment with the code.
+You can find the complete, working code example in the companion GitHub repository. Feel free to clone it and experiment with the code.
 
-- GitHub Repository: [mcakar-dev/[repo-name]](https://github.com/mcakar-dev/[repo-name])
-- Specific Example: [mcakar-dev/[repo-name] - [Topic]](https://github.com/mcakar-dev/[repo-name]/tree/main/[path])
+- GitHub Repository: [<github-username>/<repo-name>](https://github.com/<github-username>/<repo-name>)
+- Specific Example: [<github-username>/<repo-name> - [Topic]](https://github.com/<github-username>/<repo-name>/tree/main/[path])
 
 ---
 ```

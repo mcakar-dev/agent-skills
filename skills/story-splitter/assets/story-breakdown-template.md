@@ -9,13 +9,44 @@
 
 | Criterion | Assessment |
 |:----------|:-----------|
-| **Independent deploy** | [Can components be deployed separately?] |
-| **Risk profile** | [Do all parts carry the same risk?] |
-| **Testability** | [Can each part independently reach Done?] |
-| **Sprint capacity** | [Estimated effort vs. sprint capacity] |
-| **INVEST compliance** | [Which INVEST dimensions fail as single story?] |
+| **Atomic deploy** | [Yes/No — Must all parts deploy together as one indivisible change?] |
+| **Uniform risk profile** | [Yes/No — Do all parts carry the same risk?] |
+| **Single-scope testability** | [Yes/No — Can one focused test scope verify everything?] |
+| **Sprint capacity** | [Yes/No — Does full end-to-end scope fit in one sprint?] |
+| **INVEST compliance** | [Yes/No — Does a single story satisfy all 6 INVEST dimensions?] |
 
 ---
+
+## Option A: Single Story Template (Use when Verdict = Can remain single)
+
+### [ISSUE_KEY]: [Title]
+
+**Type:** Story | **SP:** N | **Risk:** [Low/Medium/High] | **Priority:** P0
+
+**Description:**
+
+[One paragraph: what this story delivers end-to-end]
+
+**Analysis:**
+
+* [Analysis task 1]
+* [Analysis task 2]
+
+**Development:**
+
+* [Development task 1]
+* [Development task 2]
+
+**Acceptance Criteria:**
+
+* [ ] [Criterion 1 — Given/When/Then]
+* [ ] [Criterion 2 — Given/When/Then]
+
+**DoD:** [One-line: what "done" means for this story]
+
+---
+
+## Option B: Split Breakdown Template (Use when Verdict = Must be split)
 
 ## Story Map (Dependency Graph)
 
@@ -29,7 +60,7 @@ graph TD
     S1 --> S3
 
     style S1 fill:#2d6a4f,stroke:#1b4332,color:#fff
-    style S2 fill:#40916c,stroke:#2d6a4f,color:#fff
+    style S2 fill:#e9c46a,stroke:#b08926,color:#1b1b1b
     style S3 fill:#e76f51,stroke:#c1121f,color:#fff
 ```
 
@@ -40,18 +71,20 @@ graph TD
 
 ## Sprint Planning
 
+* **Assumed Sprint Capacity:** [N SP / sprint — confirm with team]
+
 ### Sprint N: [Theme]
 
-| Subtask | Title | SP | Risk | Phases |
-|:--------|:------|:---|:-----|:-------|
-| **[ISSUE_KEY]-1** | [Title] | **N** | [Low/Medium/High] | Analysis X day, Dev Y day, Test Z day |
-| **[ISSUE_KEY]-2** | [Title] | **N** | [Low/Medium/High] | Analysis X day, Dev Y day, Test Z day |
+| Subtask | Title | SP | Risk | Scope Summary |
+|:--------|:------|:---|:-----|:--------------|
+| **[ISSUE_KEY]-1** | [Title] | **N** | [Low/Medium/High] | Analysis + Dev + Testing |
+| **[ISSUE_KEY]-2** | [Title] | **N** | [Low/Medium/High] | Analysis + Dev + Testing |
 
 ### Sprint N+1: [Theme]
 
-| Subtask | Title | SP | Risk | Phases |
-|:--------|:------|:---|:-----|:-------|
-| **[ISSUE_KEY]-3** | [Title] | **N** | [Low/Medium/High] | Analysis X day, Dev Y day, Test Z day |
+| Subtask | Title | SP | Risk | Scope Summary |
+|:--------|:------|:---|:-----|:--------------|
+| **[ISSUE_KEY]-3** | [Title] | **N** | [Low/Medium/High] | Analysis + Dev + Testing |
 
 ---
 
@@ -66,20 +99,24 @@ graph TD
 **Dependency:** None (Foundation)
 
 **Description:**
+
 [One paragraph: what this story delivers end-to-end]
 
 **Analysis:**
-- [Analysis task 1]
-- [Analysis task 2]
+
+* [Analysis task 1]
+* [Analysis task 2]
 
 **Development:**
-- [Development task 1]
-- [Development task 2]
+
+* [Development task 1]
+* [Development task 2]
 
 **Acceptance Criteria:**
-- [ ] [Criterion 1]
-- [ ] [Criterion 2]
-- [ ] [Criterion 3]
+
+* [ ] [Criterion 1]
+* [ ] [Criterion 2]
+* [ ] [Criterion 3]
 
 **DoD:** [One-line: what "done" means for this story]
 
@@ -92,18 +129,22 @@ graph TD
 **Dependency:** [ISSUE_KEY]-1 ✅
 
 **Description:**
+
 [One paragraph: what this story delivers end-to-end]
 
 **Analysis:**
-- [Analysis task 1]
+
+* [Analysis task 1]
 
 **Development:**
-- [Development task 1]
-- [Development task 2]
+
+* [Development task 1]
+* [Development task 2]
 
 **Acceptance Criteria:**
-- [ ] [Criterion 1]
-- [ ] [Criterion 2]
+
+* [ ] [Criterion 1]
+* [ ] [Criterion 2]
 
 **DoD:** [One-line: what "done" means for this story]
 
@@ -134,8 +175,8 @@ graph LR
     S1 --> S2
     S1 --> S3
 
-    style MVP fill:#1a472a15,stroke:#2d6a4f
-    style POST fill:#0077b615,stroke:#0077b6
+    style MVP fill:#e8f5e9,stroke:#2d6a4f,color:#1b1b1b
+    style POST fill:#e3f2fd,stroke:#0077b6,color:#1b1b1b
 ```
 
 ---
@@ -146,6 +187,6 @@ graph LR
 |:-------|:------|
 | **Total Story Points** | **N SP** |
 | **MVP Story Points** | **N SP** |
-| **Minimum Sprints** | N (ideal), N (safe) |
+| **Estimated Sprints** | N (based on stated sprint capacity) |
 | **Highest Risk Story** | [ISSUE_KEY]-N ([reason]) |
 | **Deploy Order** | S1 → S2 → S3 → ... |

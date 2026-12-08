@@ -1,6 +1,6 @@
 # Cover Image Style Guide
 
-Specifications for generating blog post cover images using the `generate_image` tool.
+Specifications for generating blog post cover images using the active IDE's image generation tool (when available).
 
 ---
 
@@ -56,7 +56,7 @@ Specifications for generating blog post cover images using the `generate_image` 
 
 ## Image Generation Prompt Template
 
-Use this template with the `generate_image` tool:
+Use this template with your image generation tool:
 
 ```
 A minimalist tech blog cover image with dark navy background (#1a2634) 

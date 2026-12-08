@@ -8,7 +8,7 @@ This is the full HTML skeleton template that every demo follows. Adapt the hero 
 
 ```html
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="{{LANG}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -248,7 +248,7 @@ Used when the problem is a mismatch between what was sent and what was expected.
                 <div class="mai-label" id="maiLabel">Eşleşme yok</div>
                 <div class="mai-arrow" id="maiArrow">↓</div>
                 <div class="mai-result" id="maiResult">
-                    <span class="mir-bad" id="mirBad">null</span>
+                    <span class="mir-bad" id="mirBad">{{Missing value label — e.g. Boş / Missing}}</span>
                     <span class="mir-good hidden" id="mirGood">{{value}} ✓</span>
                 </div>
             </div>
@@ -356,7 +356,7 @@ Used when the solution changes the flow or architecture of a process.
                 <p class="path-desc">{{Old path description}}</p>
                 <div class="path-flow">
                     <!-- Node → Arrow → Node → Arrow → Node flow -->
-                    <div class="pf-node pf-node-medisa">
+                    <div class="pf-node pf-node-source">
                         <div class="pfn-icon">🏢</div>
                         <div class="pfn-label">{{Source}}</div>
                     </div>

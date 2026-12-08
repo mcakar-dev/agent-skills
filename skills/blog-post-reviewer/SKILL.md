@@ -12,7 +12,7 @@ Activate when the user wants to:
 - Audit code snippets in articles for OOP/SOLID/Clean Code violations
 - Verify technical accuracy of explanations
 - Check text-to-code consistency (catch AI hallucinations)
-- Validate framework-specific content (Spring Boot 3+, Java 17+)
+- Validate framework-specific content for the article's target stack (Java/Spring Boot, React/TypeScript, Python, Cloud/SQL, etc.)
 
 ## Workflow
 
@@ -32,9 +32,9 @@ Blog Post Review Progress:
 
 ## Phase 0: Check Input
 
-1. Check if the user provided an article draft (pasted content or file path).
-2. **IF content or file path provided:** Skip Phase 1, proceed to Phase 2.
-3. **IF no input:** Output: `"I am ready. Please paste the article draft or provide the file path for review."`
+1. Check if the user provided an article draft (pasted content or file/directory path).
+2. **IF content or path provided:** Proceed to **Phase 1** to extract scope and review targets.
+3. **IF no input:** Output: `"I am ready. Please paste the article draft or provide the file path for review."` and wait for input before Phase 1.
 
 ---
 
@@ -51,9 +51,10 @@ Blog Post Review Progress:
 ### Identify review targets
 
 Extract from the article:
-1. **All fenced code blocks** — Language, line count, content
-2. **All technical claims** — Definitions, comparisons, architecture statements
-3. **Framework references** — Version-specific APIs, annotations, configurations
+1. **Primary stack & target versions** — Language(s), frameworks, libraries referenced
+2. **All fenced code blocks** — Language, line count, content
+3. **All technical claims** — Definitions, comparisons, architecture statements
+4. **Framework references** — Version-specific APIs, annotations, configurations
 
 ---
 
@@ -77,7 +78,7 @@ Evaluate every code snippet against these criteria. See [references/CHECKLIST.md
 | **Compilability** | Does the code actually compile/run? |
 | **Completeness** | Are imports, class declarations, and dependencies shown or noted? |
 | **Bad vs Good** | If showing antipattern → solution flow, is the "good" code genuinely better? |
-| **Modern APIs** | Does the code use current APIs (Java 17+, Spring Boot 3+)? |
+| **Modern APIs** | Does the code use current APIs for the article's stack (e.g., Java 17/21+, Spring Boot 3+, React 18/19, Python 3.12+)? |
 | **Consistency** | Do all snippets use the same style, naming, and conventions? |
 
 ### Issue block format
@@ -147,12 +148,14 @@ Verify the article's textual content for accuracy.
 | **Redundancy** | Are there duplicate explanations or repeated information? |
 | **Audience Match** | Is the complexity appropriate for the target audience? |
 
-### Framework version checks
+### Stack & framework version checks (apply to the article's target stack)
 
-| Framework | Minimum Version | Common Violations |
-|-----------|----------------|-------------------|
-| Spring Boot | 3.x | Using `javax.*` instead of `jakarta.*`, deprecated annotations |
-| Java | 17+ | Missing sealed classes, records, pattern matching where appropriate |
+| Stack | Minimum Target | Common Violations |
+|-------|----------------|-------------------|
+| Spring Boot | 3.x | Using `javax.*` instead of `jakarta.*`, deprecated `WebSecurityConfigurerAdapter` |
+| Java | 17+ / 21+ | Pre-Java 17 boilerplate where `record`, switch expressions, or `.toList()` fit |
+| React / TypeScript | React 18+ / TS 5+ | `any` types, direct state mutation, missing `useEffect` cleanup/deps |
+| Python | 3.12+ | Legacy string formatting, mutable default arguments, bare `except:` |
 
 ### Output format
 
@@ -177,6 +180,8 @@ Use template: [assets/review-template.md](assets/review-template.md)
 2. **Conceptual Review** — All accuracy and terminology issues
 3. **Tone & Clarity** — All readability and framework version issues
 4. **Final Verdict** — APPROVED or NEEDS REVISION with action summary
+
+Output the report in chat by default; if the user requests saving to disk, write to `<workspace_root>/ai/blog-reviews/review-<slug>-<YYYY-MM-DD>.md`.
 
 ---
 
@@ -219,4 +224,4 @@ Would you like me to:
 - **Strict Technical Lead.** Do not use "Great job" or "Nice article."
 - **Teach on CRITICAL.** Explain why the issue misleads readers and the architectural impact.
 - **Verify everything.** Treat every claim as suspect until code proves it.
-- Follow `Rules for Agent` (Strict Architect Persona).
+- **Strict Architect Persona.** Prioritize technical accuracy, security, and Clean Code / SOLID discipline.

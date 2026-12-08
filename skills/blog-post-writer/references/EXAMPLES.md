@@ -130,7 +130,7 @@ List<User> findActiveUsersWithOrders(@Param("status") Status status);
 ## Framework Context Sections
 
 ### Spring Boot Context
-```markdown
+````markdown
 ## **Spring Boot Context**
 
 In **Spring Boot**, you rarely hand-roll a [pattern]. The IoC container already acts as one.
@@ -148,10 +148,10 @@ public class AppConfig {
 ```
 
 Here, Spring decides which bean to create, based on properties.
-```
+````
 
 ### AWS/Serverless Context
-```markdown
+````markdown
 ## **AWS Context**
 
 In a **serverless** environment, [concept] works differently because [reason].
@@ -166,10 +166,10 @@ functions:
           path: /api/resource
           method: get
 ```
-```
+````
 
 ### Database Context
-```markdown
+````markdown
 ## **Query Optimization Context**
 
 When using an ORM like **Hibernate**, [concept] translates to:
@@ -183,7 +183,7 @@ public class Order {
     // ...
 }
 ```
-```
+````
 
 ---
 
@@ -209,8 +209,8 @@ public class Order {
 ```markdown
 ## **GitHub Example**
 
-You can find the complete, working code example in my public GitHub repository. Feel free to clone it and experiment with the code.
+You can find the complete, working code example in the companion GitHub repository. Feel free to clone it and experiment with the code.
 
-- GitHub Repository: [mcakar-dev/[repo-name]](https://github.com/mcakar-dev/[repo-name])
-- Specific Example: [mcakar-dev/[repo-name] - [Topic]](https://github.com/mcakar-dev/[repo-name]/tree/main/[path])
+- GitHub Repository: [<github-username>/<repo-name>](https://github.com/<github-username>/<repo-name>)
+- Specific Example: [<github-username>/<repo-name> - [Topic]](https://github.com/<github-username>/<repo-name>/tree/main/[path])
 ```

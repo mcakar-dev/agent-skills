@@ -1,6 +1,6 @@
 # Technical Terms Dictionary
 
-Terms in this dictionary must **never** be translated to Turkish. They must appear in their original English form in all translated output.
+Terms in this dictionary must **never** be translated to Turkish. They must appear in their original English form in all translated output. See [SHARED_TURKISH_TERMS.md](SHARED_TURKISH_TERMS.md) for the Single Source of Truth dictionary and grammar rules shared with `document-generator`.
 
 ---
 

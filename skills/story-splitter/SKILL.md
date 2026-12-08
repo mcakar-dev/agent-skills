@@ -40,8 +40,9 @@ Story Splitting Progress:
 ### Gather inputs
 
 Ask for:
-- **Issue Key** (e.g., `EIN-1950`)
-- **Requirement Description** (raw text, Jira description, or TDD document)
+- **Issue Key or Feature Slug** (e.g., `EIN-1950`, `issue-42`, or `checkout-retry`)
+- **Requirement Description** (raw text, ticket description, or TDD document)
+- **Team Sprint Capacity** (optional — ask if sprint allocation is requested and capacity/velocity is unknown)
 
 ### Validate sufficiency
 
@@ -57,35 +58,37 @@ Reject if the input lacks:
 
 ## Phase 2: Monolith vs. Split Decision
 
-Evaluate the requirement against these 5 criteria:
+Evaluate the requirement against these 5 uniform-polarity criteria (**Yes = favors Single Story**, **No = Split Required**):
 
-| Criterion | Question |
-|:----------|:---------|
-| **Independent deploy** | Can components be deployed separately? |
-| **Risk profile** | Do all parts carry the same risk level? |
-| **Testability** | Can each part be independently tested and reach Done? |
-| **Sprint capacity** | Does estimated effort fit in a single sprint? |
+| Criterion | Question (Yes = Single Story / No = Split) |
+|:----------|:-------------------------------------------|
+| **Atomic deploy** | Must all parts be deployed together as one indivisible change? |
+| **Uniform risk profile** | Do all parts carry roughly the same risk level? |
+| **Single-scope testability** | Can the entire change be verified in one focused test scope? |
+| **Sprint capacity** | Does the full end-to-end scope fit comfortably within a single sprint? |
 | **INVEST compliance** | Does a single story satisfy all 6 INVEST dimensions? |
 
 ### Decision logic
 
-- **IF all criteria pass → Single Story.** Output the story with INVEST validation.
-- **IF any criterion fails → Split Required.** Proceed to Phase 3.
+- **IF all 5 criteria are YES → Single Story.** Output using the Single Story Template in [assets/story-breakdown-template.md](assets/story-breakdown-template.md).
+- **IF any criterion is NO → Split Required.** Proceed to Phase 3.
 
 ### Output format
 
 ```markdown
 ## Decision: Single Story or Split?
+
 > [!CAUTION] or [!TIP] — Verdict with brief rationale
 
 ### Evaluation Criteria
+
 | Criterion | Assessment |
 |:----------|:-----------|
-| **Independent deploy** | ... |
-| **Risk profile** | ... |
-| **Testability** | ... |
-| **Sprint capacity** | ... |
-| **INVEST compliance** | ... |
+| **Atomic deploy** | Yes/No — rationale |
+| **Uniform risk profile** | Yes/No — rationale |
+| **Single-scope testability** | Yes/No — rationale |
+| **Sprint capacity** | Yes/No — rationale |
+| **INVEST compliance** | Yes/No — rationale |
 ```
 
 ---
@@ -112,37 +115,40 @@ Evaluate the requirement against these 5 criteria:
 
 See [references/INVEST.md](references/INVEST.md) for detailed anti-pattern catalog.
 
-### Story detail structure
+### Story detail structure (Pandoc / Confluence compatible)
 
-For each story, produce:
+Always use `*` bullets (never `-`) and leave a blank line after standalone `**Label:**` lines:
 
 ```markdown
 ### [ISSUE_KEY]-N: [Title]
 
-**Type:** Story/Chore | **SP:** N | **Risk:** Low/Medium/High | **Priority:** P0-P2
+**Type:** Story | **SP:** N | **Risk:** Low/Medium/High | **Priority:** P0-P2
 
 **Dependency:** [ISSUE_KEY]-X ✅ (or None)
 
 **Description:**
+
 [One paragraph explaining what this story delivers end-to-end]
 
 **Analysis:**
-- Bullet list of analysis tasks
+
+* Bullet list of analysis tasks
 
 **Development:**
-- Bullet list of development tasks
+
+* Bullet list of development tasks
 
 **Acceptance Criteria:**
-- [ ] Criterion 1 (Given/When/Then where applicable)
-- [ ] Criterion 2
-- [ ] ...
+
+* [ ] Criterion 1 (Given/When/Then where applicable)
+* [ ] Criterion 2
 
 **DoD:** [One-line summary of what "done" means]
 ```
 
 ### Dependency graph
 
-Generate a Mermaid dependency graph with color-coded risk:
+Generate a Mermaid dependency graph with color-coded priority/risk:
 
 ```mermaid
 graph TD
@@ -151,39 +157,25 @@ graph TD
     S1 --> S2
 
     style S1 fill:#2d6a4f,stroke:#1b4332,color:#fff
-    style S2 fill:#40916c,stroke:#2d6a4f,color:#fff
+    style S2 fill:#e9c46a,stroke:#b08926,color:#1b1b1b
 ```
 
 Color mapping:
 - 🟢 `#2d6a4f` — High priority / Foundation
-- 🟡 `#40916c` — Medium priority
+- 🟡 `#e9c46a` — Medium priority
 - 🔴 `#e76f51` — High risk
 - ⚪ `#6c757d` — Cleanup / Tech Debt
 
-### Sprint planning
+### Sprint planning & MVP scope
 
-Group stories into sprints:
+Group stories into sprints using **Story Points (SP)** and note the team's assumed capacity per sprint (never fabricate day estimates without team input):
 
 ```markdown
 ### Sprint N: [Theme]
-| Subtask | Title | SP | Risk | Phases |
-|:--------|:------|:---|:-----|:-------|
-| **[KEY]-1** | ... | **N** | Low/Medium/High | Analysis X day, Dev Y day, Test Z day |
-```
 
-### MVP scope
-
-Produce a tiered scope table and Mermaid visualization:
-
-```markdown
-## MVP Scope
-> [!TIP] MVP = [list stories]
-
-| Tier | Stories | Outcome |
-|:-----|:--------|:--------|
-| **MVP (Must Have)** | ... | ... |
-| **Post-MVP (Should Have)** | ... | ... |
-| **Tech Debt (Nice to Have)** | ... | ... |
+| Subtask | Title | SP | Risk | Scope Summary |
+|:--------|:------|:---|:-----|:--------------|
+| **[KEY]-1** | ... | **N** | Low/Medium/High | Analysis + Dev + Testing |
 ```
 
 ---
@@ -196,48 +188,30 @@ Before finalizing, validate **every story** against the INVEST checklist:
 
 | Dimension | Check |
 |:----------|:------|
-| **Independent** | Can be developed and deployed without other stories? |
-| **Negotiable** | Scope can be discussed without breaking the deliverable? |
-| **Valuable** | Delivers measurable value to a stakeholder? |
-| **Estimable** | Team can estimate effort with reasonable confidence? |
-| **Small** | Fits within a single sprint? |
-| **Testable** | Has clear, verifiable acceptance criteria? |
+| **Independent** | Minimal coupling; avoids horizontal layer blocks so each slice can be built, tested, and shipped in a clear order without circular or cross-layer lock-in |
+| **Negotiable** | Scope can be discussed without breaking the deliverable |
+| **Valuable** | Delivers measurable value to a stakeholder |
+| **Estimable** | Team can estimate effort with reasonable confidence |
+| **Small** | Fits comfortably within a single sprint |
+| **Testable** | Has clear, verifiable acceptance criteria |
 
 > [!CAUTION]
 > If any story fails a dimension, restructure. Do NOT output a non-compliant breakdown.
 
-### Effort summary
-
-Close with a summary table:
-
-```markdown
-## Effort Summary
-| Metric | Value |
-|:-------|:------|
-| **Total Story Points** | N SP |
-| **MVP Story Points** | N SP |
-| **Minimum Sprints** | N (ideal), N (safe) |
-| **Highest Risk Story** | [KEY]-N (reason) |
-| **Deploy Order** | S1 → S2 → ... (strictly sequential / parallel where safe) |
-```
-
-### Final output
+### Final output & save
 
 Use template: [assets/story-breakdown-template.md](assets/story-breakdown-template.md)
 
-See [references/INVEST.md](references/INVEST.md) for detailed INVEST definitions and examples.
+> **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
-### Save output file
-
-> **`<workspace_root>`**: VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
-
-Save the completed breakdown to:
-
+Target file:
 ```
 <workspace_root>/ai/<ISSUE_KEY>/document/stories_<ISSUE_KEY>.md
 ```
 
-**Next Skill:** Use the **document-generator** skill to create a Technical Design Document for the parent issue.
+**Existing file check:** If `stories_<ISSUE_KEY>.md` already exists, ask **"File exists. Overwrite or Update?"** before modifying it.
+
+**Next Skill:** Use the **document-generator** skill to create a Technical Design Document (`TR`, `ENG`, or `TR+ENG`) for the issue/epic.
 
 ---
 
@@ -246,6 +220,6 @@ Save the completed breakdown to:
 | Phase | Purpose | Gate |
 |:------|:--------|:-----|
 | Phase 1 | Validate inputs | Reject if vague |
-| Phase 2 | Monolith vs. Split | Criteria table |
+| Phase 2 | Monolith vs. Split | Uniform-polarity criteria table |
 | Phase 3 | Vertical slicing | INVEST + MVP filter |
 | Phase 4 | Output & validate | INVEST checklist on every story |

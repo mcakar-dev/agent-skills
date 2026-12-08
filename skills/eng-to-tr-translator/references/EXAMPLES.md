@@ -2,7 +2,7 @@
 
 ## English Input
 
-```markdown
+````markdown
 # PAY-102: Payment Gateway Integration
 
 ## 1. Context & Problem
@@ -45,14 +45,14 @@
 
 * **Feature Flags:** `ENABLE_CIRCUIT_BREAKER`: Default FALSE
 * **System Parameters:** `MAX_RETRY`: 3, `TIMEOUT`: 2000ms
-```
+````
 
 ---
 
 ## Turkish Output
 
-```markdown
-# PAY-102: Ödeme Geçidi Entegrasyonu
+````markdown
+# PAY-102: Payment Gateway Entegrasyonu
 
 ## 1. Bağlam & Problem
 
@@ -70,14 +70,14 @@
 * **Özet:** Farklı ödeme sağlayıcıları için Strategy Pattern kullanarak 
   Retry mekanizmalı bir Circuit Breaker implementasyonu yapılacak.
 * **Temel Kararlar:** Circuit Breaker için Resilience4j kullanılacak. 
-  Kademeli rollout için Feature Flag arkasında Deploy edilecek.
+  Kademeli Rollout için Feature Flag arkasında Deploy edilecek.
 
 ## 2. İş Gereksinimleri
 
 | ID | Gereksinim Açıklaması | Kabul Kriterleri |
 |:---|:----------------------|:-----------------|
-| FR-1 | Sistem başarısız ödemeleri 3 kez Retry etmeli | Tüm Retry'lar trace ID ile loglanmalı |
-| FR-2 | 5 ardışık başarısızlıktan sonra Circuit Breaker açılmalı | Dashboard'da alert tetiklenmeli |
+| FR-1 | Sistem başarısız ödemeleri 3 kez Retry etmeli | Tüm Retry'lar Trace ID ile loglanmalı |
+| FR-2 | 5 ardışık başarızlıktan sonra Circuit Breaker açılmalı | Dashboard'da Alert tetiklenmeli |
 
 ## 3. Teknik Implementasyon
 
@@ -87,15 +87,15 @@
   hata toleransı için Circuit Breaker
 * **Component Etkileşimi:**
     1. Controller ödeme Request'ini alır
-    2. Service, Factory Pattern ile strateji seçer
-    3. Strateji, Circuit Breaker wrapper ile çalıştırılır
-    4. Başarısız çağrılar üstel geri çekilme ile Retry tetikler
+    2. Servis, Factory Pattern ile strateji seçer
+    3. Strateji, Circuit Breaker Wrapper ile çalıştırılır
+    4. Başarısız çağrılar Exponential Backoff ile Retry tetikler
 
 ### 3.2 Konfigürasyon & Feature Flag'ler
 
 * **Feature Flag'ler:** `ENABLE_CIRCUIT_BREAKER`: Default FALSE
 * **Sistem Parametreleri:** `MAX_RETRY`: 3, `TIMEOUT`: 2000ms
-```
+````
 
 ---
 
@@ -103,9 +103,8 @@
 
 | Aspect | What Happened |
 |--------|---------------|
-| Technical terms | Deploy, Pipeline, Commit, Push, Retry, Timeout, Circuit Breaker, Strategy Pattern, Feature Flag — all kept in English |
-| Headers | Translated to Turkish but technical terms preserved within |
-| Suffix harmony | `Endpoint'ini`, `Transaction'ların`, `Retry'lar` — apostrophe used correctly |
+| Technical terms | Payment Gateway, Deploy, Retry, Timeout, Circuit Breaker, Strategy Pattern, Feature Flag, Rollout, Trace ID, Dashboard, Alert, Wrapper, Exponential Backoff — all preserved in English |
+| Headers | Translated to Turkish while preserving technical terms within |
+| Suffix harmony | `Endpoint'ini`, `Transaction'ların`, `Retry'lar`, `Dashboard'da`, `Request'ini` — apostrophe and vowel harmony applied correctly |
 | Code/config values | `ENABLE_CIRCUIT_BREAKER`, `MAX_RETRY`, `TIMEOUT` — untouched |
-| Sentence structure | Adjusted to Turkish SOV where appropriate |
-| Register | Formal tone maintained throughout |
+| Register & consistency | Formal `siz`/passive documentation tone; consistent service naming |

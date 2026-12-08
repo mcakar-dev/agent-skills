@@ -1,6 +1,6 @@
 # Turkish Grammar Rules for Technical Translation
 
-Rules for producing natural-sounding Turkish text that incorporates English technical terms.
+Rules for producing natural-sounding Turkish text that incorporates English technical terms. Canonical protected terms live in [SHARED_TURKISH_TERMS.md](SHARED_TURKISH_TERMS.md).
 
 ---
 
@@ -36,8 +36,8 @@ For English words, approximate based on the pronounced vowel:
 |------|---------------|
 | Cache → front vowel | Cache'**ten** |
 | Deploy → back vowel | Deploy'**dan** |
-| Endpoint → back vowel | Endpoint'**tan** |
-| Commit → back vowel | Commit'**ten** |
+| Endpoint → front vowel | Endpoint'**ten** |
+| Commit → front vowel | Commit'**ten** |
 
 ### Verb Formation
 

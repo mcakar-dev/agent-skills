@@ -1,55 +1,20 @@
-# Turkish Translation Guidelines
+# Turkish Localization Guidelines (TDD Documents)
 
-## Core Rule
+Canonical protected technical terms, suffix harmony, and Turkish grammar rules live in [SHARED_TURKISH_TERMS.md](SHARED_TURKISH_TERMS.md).
 
-**Keep globally recognized technical terms in English.** Translate headers and body text to Turkish, but preserve technical vocabulary.
+## TDD-Specific Rules
 
----
+1. **Preserve Pandoc / Confluence formatting:** Use `*` bullets only and always leave a blank line after standalone bold labels in Turkish documents as well as English documents.
+2. **Keep section headings consistent with `assets/template-tr.md`:** Translate prose and business descriptions into formal Turkish (`siz` register, SOV structure) while keeping globally recognized technical terms in English.
 
-## Terms to Keep in English
+## Example
 
-| English Term | Incorrect Turkish | Correct Usage |
-|--------------|-------------------|---------------|
-| Deploy | Dağıtım yapmak | Deploy etmek |
-| Pipeline | Boru hattı | Pipeline |
-| Commit | İşlemek / Taahhüt | Commit |
-| Push | İtmek | Push |
-| Pull | Çekmek | Pull |
-| Endpoint | Uç noktası | Endpoint |
-| Merge Request | Birleştirme isteği | Merge Request |
-| Bugfix | Hata düzeltme | Bugfix |
-| Feature Flag | Özellik bayrağı | Feature Flag |
-| Rollback | Geri alma | Rollback |
-| Cache | Önbellek | Cache |
-| Timeout | Zaman aşımı | Timeout |
-| Retry | Yeniden deneme | Retry |
-
----
-
-## Terms to Translate
-
-| English | Turkish |
-|---------|---------|
-| Production | Canlı ortam |
-| Non-Production | Canlı dışı ortam |
-| Business Requirements | İş Gereksinimleri |
-| Technical Implementation | Teknik Implementasyon |
-| Problem Statement | Problem Tanımı |
-| Proposed Solution | Önerilen Çözüm |
-| Definition of Done | Tamamlanma Tanımı |
-| Risks | Riskler |
-| Test Scenarios | Test Senaryoları |
-
----
-
-## Examples
-
-### Bad Example
+### Bad
 ```
-Birleştirme isteği gönderildi. Dağıtım boru hattı başlatıldı.
+Birleştirme isteği gönderildi. Dağıtım boru hattı başlatıldı. Uç noktasına yeniden deneme eklendi.
 ```
 
-### Good Example
+### Good
 ```
-Merge Request gönderildi. Deploy Pipeline başlatıldı.
+Merge Request gönderildi. Deploy Pipeline başlatıldı. Endpoint'e Retry mekanizması eklendi.
 ```
