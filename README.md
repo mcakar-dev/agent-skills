@@ -39,7 +39,7 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
     └── app.js
 ```
 
-> `<workspace_root>` is the VS Code workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
+> `<workspace_root>` is the active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
 ## Skill Chains
 
@@ -65,23 +65,23 @@ story-splitter  ──►  document-generator  ──►  java-code-generator
 
 ## Supported IDEs
 
-| IDE | Skills Path |
-|-----|-------------|
-| **Antigravity / Antigravity IDE** | `~/.gemini/config/skills/` |
-| **Gemini CLI** | `~/.gemini/skills/` |
-| **Cursor** | `~/.cursor/skills/` |
-| **Windsurf** | `~/.codeium/windsurf/skills/` |
-| **VS Code / Copilot** | `~/.copilot/skills/` |
-| **Claude Code** | `~/.claude/skills/` |
-| **Codex CLI** | `~/.codex/skills/` |
-| **Generic (agents)** | `~/.agents/skills/` |
+| IDE | Flag Name | Global Path (`--scope global`, default) | Project Path (`--scope project`) |
+|-----|-----------|-----------------------------------------|----------------------------------|
+| **Antigravity / Antigravity IDE** | `antigravity` (alias: `antigravity-ide`) | `~/.gemini/config/skills/` | `.agents/skills/` |
+| **Gemini CLI** | `gemini` | `~/.gemini/skills/` | `.gemini/skills/` |
+| **Cursor** | `cursor` | `~/.cursor/skills/` | `.cursor/skills/` |
+| **Windsurf** | `windsurf` | `~/.codeium/windsurf/skills/` | `.windsurf/skills/` |
+| **VS Code / Copilot** | `vscode` | `~/.copilot/skills/` | `.github/skills/` |
+| **Claude Code** | `claude` | `~/.claude/skills/` | `.claude/skills/` |
+| **Codex CLI** | `codex` | `~/.codex/skills/` | `.codex/skills/` |
+| **Generic (agents)** | `agents` | `~/.agents/skills/` | `.agents/skills/` |
 
 ## Installation
 
 ### Prerequisites
 
 - Git
-- Bash shell
+- Bash 3.2+ (macOS / Linux)
 
 ### Quick Start
 
@@ -105,14 +105,18 @@ chmod +x scripts/install-skills.sh
 
 ### Installer Reference
 
+> Interactive mode provides a 5-action wizard (Install, Remove, Full Install, List, and Show installation status) with step-by-step back navigation (`b`).
+
 | Command | Description |
 |---------|-------------|
 | *(no args)* | Launch interactive wizard — guided step-by-step setup |
 | `--interactive` | Explicitly launch the interactive wizard |
 | `--ide <name>` | Install skills to a specific IDE (incremental — skips existing) |
-| `--remove --ide <name>` | Remove all installed skills from a specific IDE |
-| `--full-install` | Install skills to all supported IDEs |
-| `--skills <names>` | Comma-separated list of skills to install (default: all) |
+| `--remove --ide <name>` | Remove managed skills tracked via `.agent-skills-manifest` from a target IDE (preserves third-party skills; optionally filter with `--skills` and `--scope`) |
+| `--full-install` | Install skills to all supported IDEs (deduplicates shared target directories) |
+| `--status [--ide <name>]` | Show installation status (`up-to-date`, `outdated`, `symlink`, `broken-symlink`, `not installed`) across all IDEs or a specific IDE |
+| `--scope <global\|project>` | Target global `$HOME` directory (`global`, default) or current workspace directory (`project`) |
+| `--skills <names>` | Comma-separated list of skills to install or remove (default: all managed skills) |
 | `--force` | Overwrite existing skills instead of skipping |
 | `--link` | Create symbolic links instead of copying (ideal for development) |
 | `--dry-run` | Preview changes without modifying the filesystem |
@@ -128,6 +132,9 @@ chmod +x scripts/install-skills.sh
 # Install missing skills to Cursor
 ./scripts/install-skills.sh --ide cursor
 
+# Install specific skills into current project's Claude folder
+./scripts/install-skills.sh --ide claude --scope project --skills java-code-reviewer,commit-message-generator
+
 # Force reinstall all skills to Windsurf
 ./scripts/install-skills.sh --ide windsurf --force
 
@@ -140,11 +147,26 @@ chmod +x scripts/install-skills.sh
 # Preview a full installation
 ./scripts/install-skills.sh --full-install --dry-run
 
-# Remove all skills from Claude
+# Check installation status across all IDEs or a specific IDE
+./scripts/install-skills.sh --status
+./scripts/install-skills.sh --status --ide cursor
+
+# Remove a specific managed skill from Cursor (preserves third-party skills)
+./scripts/install-skills.sh --remove --ide cursor --skills commit-message-generator
+
+# Remove all managed skills from Claude
 ./scripts/install-skills.sh --remove --ide claude
 
 # Force reinstall all skills to all supported IDEs
 ./scripts/install-skills.sh --full-install --force
+```
+
+### Testing
+
+Run the isolated installer test suite (executes against temporary `$HOME` directories without modifying user files):
+
+```bash
+bash scripts/test_install_skills_interactive.sh
 ```
 
 ## Skill Structure
