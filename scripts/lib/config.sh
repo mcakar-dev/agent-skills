@@ -22,10 +22,13 @@ readonly INSTALLER_SCRIPT_DIR
 REPO_ROOT="$(dirname "$INSTALLER_SCRIPT_DIR")"
 readonly REPO_ROOT
 
+# shellcheck disable=SC2034
 readonly SKILLS_DIR="$REPO_ROOT/skills"
 
+# shellcheck disable=SC2034
 readonly MANIFEST_FILE=".agent-skills-manifest"
 readonly DEFAULT_SCOPE="global"
+# shellcheck disable=SC2034
 readonly SUPPORTED_SCOPES="global project"
 readonly SUPPORTED_IDES="antigravity gemini cursor windsurf vscode claude codex agents"
 
@@ -36,7 +39,9 @@ get_ide_count() {
 }
 
 IDE_COUNT="$(get_ide_count)"
+# shellcheck disable=SC2034
 readonly IDE_COUNT
+# shellcheck disable=SC2034
 readonly ACTION_COUNT=5
 
 get_ide_path() {

@@ -12,12 +12,8 @@
 
 set -euo pipefail
 
-readonly DEFAULT_TEMPLATE_REL="../assets/skill-template.md"
 readonly EXIT_SUCCESS=0
 readonly EXIT_ERROR=1
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
 
 log_info() {
     printf '%s\n' "$*" >&2
@@ -65,12 +61,12 @@ validate_name() {
         exit "$EXIT_ERROR"
     fi
 
-    if ! printf '%s' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+    if ! grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' <<< "$name"; then
         log_error "Name '${name}' must use lowercase letters, digits, and single hyphens only"
         exit "$EXIT_ERROR"
     fi
 
-    if printf '%s' "$name" | grep -Eiq '(anthropic|claude)'; then
+    if grep -Eiq '(anthropic|claude)' <<< "$name"; then
         log_error "Name cannot contain reserved words (anthropic, claude)"
         exit "$EXIT_ERROR"
     fi
@@ -194,8 +190,8 @@ create_structure() {
 
     if [[ "$with_refs" == "true" ]]; then
         mkdir -p "${target_dir}/references"
-        printf '# Reference\n\nDetailed domain rules for `%s`.\n' "$skill_name" > "${target_dir}/references/REFERENCE.md"
-        printf '# Examples\n\nConcrete examples for `%s`.\n' "$skill_name" > "${target_dir}/references/EXAMPLES.md"
+        printf "# Reference\n\nDetailed domain rules for \`%s\`.\n" "$skill_name" > "${target_dir}/references/REFERENCE.md"
+        printf "# Examples\n\nConcrete examples for \`%s\`.\n" "$skill_name" > "${target_dir}/references/EXAMPLES.md"
     fi
 
     if [[ "$with_assets" == "true" ]]; then

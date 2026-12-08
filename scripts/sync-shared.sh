@@ -18,6 +18,7 @@ set -euo pipefail
 SYNC_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SYNC_SCRIPT_DIR
 
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib/common.sh
 source "$SYNC_SCRIPT_DIR/lib/common.sh"
 

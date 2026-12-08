@@ -16,6 +16,7 @@ set -euo pipefail
 VAL_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly VAL_SCRIPT_DIR
 
+# shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib/common.sh
 source "$VAL_SCRIPT_DIR/lib/common.sh"
 
@@ -202,10 +203,10 @@ check_frontmatter() {
         if [[ ${#fm_name} -gt 64 ]]; then
             report_issue "$skill_name" "FRONTMATTER" "Name exceeds 64 characters (${#fm_name})"
         fi
-        if ! printf '%s' "$fm_name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+        if ! grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' <<< "$fm_name"; then
             report_issue "$skill_name" "FRONTMATTER" "Invalid name '${fm_name}' (must match ^[a-z0-9]+(-[a-z0-9]+)*$)"
         fi
-        if printf '%s' "$fm_name" | grep -Eiq '(anthropic|claude)'; then
+        if grep -Eiq '(anthropic|claude)' <<< "$fm_name"; then
             report_issue "$skill_name" "FRONTMATTER" "Name '${fm_name}' contains reserved word (anthropic/claude)"
         fi
     fi
