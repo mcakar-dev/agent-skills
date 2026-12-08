@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint-and-validate:
+    name: Lint & Validate Skills
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Bash syntax
+        run: |
+          bash -n scripts/*.sh scripts/lib/*.sh
+
+      - name: Run ShellCheck
+        uses: ludeeus/action-shellcheck@master
+        with:
+          scandir: ./scripts
+          additional_files: scripts/lib/common.sh scripts/lib/config.sh scripts/lib/interactive.sh scripts/lib/operations.sh scripts/lib/validation.sh
+          check_together: yes
+
+      - name: Verify shared standards are in sync
+        run: |
+          bash scripts/sync-shared.sh --check
+
+      - name: Validate all skills (strict)
+        run: |
+          bash scripts/validate-skills.sh
+
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run installer test suite
+        run: |
+          bash scripts/test_install_skills_interactive.sh
+
+      - name: Run sync and validator test suite
+        run: |
+          bash scripts/test_validate_and_sync.sh

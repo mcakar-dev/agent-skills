@@ -68,7 +68,9 @@ discover_available_skills() {
         fi
     done
 
-    [[ $had_nullglob -eq 0 ]] && shopt -u nullglob
+    if [[ $had_nullglob -eq 0 ]]; then
+        shopt -u nullglob
+    fi
 
     if [[ ${#skills[@]} -gt 0 ]]; then
         echo "${skills[@]}"
@@ -108,7 +110,9 @@ list_skills() {
         fi
     done
 
-    [[ $had_nullglob -eq 0 ]] && shopt -u nullglob
+    if [[ $had_nullglob -eq 0 ]]; then
+        shopt -u nullglob
+    fi
     echo ""
 }
 
@@ -189,6 +193,52 @@ remove_manifest_entry() {
     fi
 }
 
+overlay_shared_for_skill() {
+    local skill_name="$1"
+    local dest_dir="$2"
+    local manifest_path="${REPO_ROOT}/shared/manifest.conf"
+
+    [[ ! -f "$manifest_path" ]] && return 0
+
+    local raw_line
+    while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
+        local line
+        line="$(trim_whitespace "$raw_line")"
+        [[ -z "$line" || "$line" == \#* ]] && continue
+
+        local shared_file target_skill dest_rel_path
+        IFS='|' read -r shared_file target_skill dest_rel_path <<< "$line"
+        shared_file="$(trim_whitespace "$shared_file")"
+        target_skill="$(trim_whitespace "$target_skill")"
+        dest_rel_path="$(trim_whitespace "$dest_rel_path")"
+
+        if [[ "$target_skill" == "$skill_name" && -n "$shared_file" && -n "$dest_rel_path" ]]; then
+            local src_path="${REPO_ROOT}/shared/${shared_file}"
+            local out_path="${dest_dir}/${dest_rel_path}"
+            if [[ -f "$src_path" ]]; then
+                mkdir -p "$(dirname "$out_path")"
+                {
+                    printf '<!-- AUTO-GENERATED FROM shared/%s — DO NOT EDIT DIRECTLY. Run ./scripts/sync-shared.sh to update. -->\n\n' "$shared_file"
+                    cat "$src_path"
+                } > "$out_path"
+            fi
+        fi
+    done < "$manifest_path"
+}
+
+check_shared_sync_warning() {
+    if [[ "${_SHARED_SYNC_CHECKED:-false}" == "true" ]]; then
+        return 0
+    fi
+    _SHARED_SYNC_CHECKED="true"
+
+    if [[ -f "${INSTALLER_SCRIPT_DIR}/sync-shared.sh" && -f "${REPO_ROOT}/shared/manifest.conf" ]]; then
+        if ! bash "${INSTALLER_SCRIPT_DIR}/sync-shared.sh" --check --root "$REPO_ROOT" >/dev/null 2>&1; then
+            print_warning "Shared standards have unsynced changes. Run ./scripts/sync-shared.sh to update skill references."
+        fi
+    fi
+}
+
 copy_or_link_skill() {
     local source_dir="$1"
     local dest_dir="$2"
@@ -199,6 +249,7 @@ copy_or_link_skill() {
     else
         cp -R "$source_dir" "$dest_dir"
         find "$dest_dir" -name '.DS_Store' -delete
+        overlay_shared_for_skill "$(basename "$source_dir")" "$dest_dir"
     fi
 }
 
@@ -314,6 +365,7 @@ install_skills() {
     fi
 
     print_install_header "$ide" "$scope" "${#skills_to_install[@]}" "$target_dir" "$use_symlink" "$dry_run"
+    check_shared_sync_warning
     ensure_target_directory "$target_dir" "$dry_run"
 
     local installed_count=0
@@ -430,7 +482,9 @@ remove_skills() {
             fi
         done
 
-        [[ $had_nullglob -eq 0 ]] && shopt -u nullglob
+        if [[ $had_nullglob -eq 0 ]]; then
+            shopt -u nullglob
+        fi
     fi
 
     echo ""
@@ -563,7 +617,9 @@ show_ide_status_detail() {
             fi
         done
 
-        [[ $had_nullglob -eq 0 ]] && shopt -u nullglob
+        if [[ $had_nullglob -eq 0 ]]; then
+            shopt -u nullglob
+        fi
     fi
 
     echo ""

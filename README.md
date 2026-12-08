@@ -161,13 +161,39 @@ chmod +x scripts/install-skills.sh
 ./scripts/install-skills.sh --full-install --force
 ```
 
-### Testing
+### Validation & Testing
 
-Run the isolated installer test suite (executes against temporary `$HOME` directories without modifying user files):
+Run the automated skill validator, shared standards sync check, and isolated test suites (tests execute against temporary directories without modifying user files):
 
 ```bash
+# Verify shared standards are in sync
+bash scripts/sync-shared.sh --check
+
+# Validate all skills (frontmatter, line budget, links, orphans, fences, hygiene)
+bash scripts/validate-skills.sh
+
+# Run isolated installer and validator test suites
 bash scripts/test_install_skills_interactive.sh
+bash scripts/test_validate_and_sync.sh
 ```
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `bash -n`, `shellcheck`, `sync-shared.sh --check`, `validate-skills.sh`, and both test suites across Ubuntu and macOS.
+
+## Shared Standards
+
+Cross-skill standards are maintained as a Single Source of Truth under `shared/` and distributed to skill `references/SHARED_*.md` files via `shared/manifest.conf` so every skill remains self-contained even when installed individually with `--skills`:
+
+```bash
+# Sync shared/ standards into mapped skill references/
+./scripts/sync-shared.sh
+
+# Verify there is no drift between shared/ and skills/
+./scripts/sync-shared.sh --check
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for skill authoring rules, shared standards workflow, and the pre-PR verification checklist.
 
 ## Skill Structure
 
