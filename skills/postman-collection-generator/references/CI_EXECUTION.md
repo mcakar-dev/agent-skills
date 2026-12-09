@@ -27,7 +27,22 @@ bash skills/postman-collection-generator/scripts/validate-collection.sh \
 
 ## 2. Newman Commands
 
-### Full Run with JUnit + CLI Reporters
+### PR Fast Smoke Profile (1–2 min, Domain Regression)
+
+```bash
+npx newman run tests/postman/orders/Orders\ -\ Regression.postman_collection.json \
+  -e <runtime-env.json> \
+  --folder "00 Setup" \
+  --folder "01 Smoke" \
+  --folder "99 Teardown" \
+  --delay-request 100 \
+  --timeout-request 10000 \
+  --reporters cli,junit \
+  --reporter-junit-export reports/newman-smoke-junit.xml \
+  --bail
+```
+
+### Full Run (Feature Suite or Nightly / Pre-Prod Regression)
 
 ```bash
 npx newman run <output_dir>/<Collection>.postman_collection.json \
@@ -35,20 +50,9 @@ npx newman run <output_dir>/<Collection>.postman_collection.json \
   --env-var "apiHost=$API_HOST" \
   --env-var "apiUsername=$API_USERNAME" \
   --env-var "apiPassword=$API_PASSWORD" \
-  --reporters cli,junit \
-  --reporter-junit-export reports/newman-junit.xml \
-  --bail
-```
-
-### Targeted Folder / Smoke Run with Inter-Request Delay
-
-```bash
-npx newman run <output_dir>/<Collection>.postman_collection.json \
-  -e <runtime-env.json> \
-  --folder "00 Setup" \
-  --folder "01 Core Flows" \
   --delay-request 250 \
-  --timeout-request 10000
+  --reporters cli,junit \
+  --reporter-junit-export reports/newman-junit.xml
 ```
 
 > Use `--delay-request <ms>` for pacing between requests instead of `setTimeout` inside Postman scripts.
@@ -61,7 +65,18 @@ npx newman run <output_dir>/<Collection>.postman_collection.json \
 # Authenticate using a CI secret API key
 postman login --with-api-key "$POSTMAN_API_KEY"
 
-# Run collection against an environment file
+# PR Fast Smoke profile (1–2 min) on domain regression suite
+postman collection run tests/postman/orders/Orders\ -\ Regression.postman_collection.json \
+  -e <runtime-env.json> \
+  --folder "00 Setup" \
+  --folder "01 Smoke" \
+  --folder "99 Teardown" \
+  --delay-request 100 \
+  --reporters cli,junit \
+  --reporter-junit-export reports/postman-cli-smoke-junit.xml \
+  --bail
+
+# Full Run (Feature Suite or Nightly / Pre-Prod Regression)
 postman collection run <output_dir>/<Collection>.postman_collection.json \
   -e <runtime-env.json> \
   --env-var "apiHost=$API_HOST" \

@@ -17,7 +17,7 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 | `java-code-generator` | Generates Java code following TDD and Clean Architecture principles |
 | `java-code-reviewer` | Reviews Java code for Clean Code, OOP, SOLID, and Design Pattern violations |
 | `java-unit-test-writer` | Generates unit tests with 100% delta coverage following TDD practices |
-| `postman-collection-generator` | Generates Postman Collection v2.1 API test suites with Ajv JSON Schema validation and secret-safe environment templates |
+| `postman-collection-generator` | Generates Postman Collection v2.1 API test suites with Ajv JSON Schema validation and secret-safe environment templates, and promotes scenarios into domain regression suites |
 | `react-code-generator` | Generates React and TypeScript code following TDD, Clean Architecture, and SOLID principles |
 | `react-code-reviewer` | Reviews React/TypeScript frontend code for security, hooks correctness, performance, and Clean Code violations |
 | `react-unit-test-writer` | Generates React/TypeScript component, hook, and adapter tests using Vitest/Jest and React Testing Library |

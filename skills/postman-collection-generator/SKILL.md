@@ -1,6 +1,6 @@
 ---
 name: postman-collection-generator
-description: Generates production-ready Postman Collection v2.1 API test suites with Ajv JSON Schema validation, secret-safe environment templates, and Newman/Postman CLI readiness. Use when the user asks to create or refactor Postman collections, API test suites, contract tests, or Newman/Postman CLI automation.
+description: Generates production-ready Postman Collection v2.1 API test suites with Ajv JSON Schema validation, secret-safe environment templates, and Newman/Postman CLI readiness, and promotes approved scenarios into domain regression suites. Use when the user asks to create, refactor, or promote Postman collections, API regression suites, contract tests, or Newman/Postman CLI automation.
 compatibility: Requires Bash 3.2+ and Node.js 18+ for the bundled static validator; optional Newman or Postman CLI for headless execution
 ---
 
@@ -11,6 +11,7 @@ compatibility: Requires Bash 3.2+ and Node.js 18+ for the bundled static validat
 Activate when the user wants to:
 - Create a new Postman Collection v2.1 API test suite from OpenAPI specs, TDD documents, source code, or requirements
 - Refactor or split existing Postman collections to eliminate script drift, insecure secrets, or missing contract checks
+- Promote approved feature scenarios into a living domain regression suite supporting both fast PR smoke and full nightly/pre-prod runs
 - Add Ajv JSON Schema validation, environment templates, or Newman / Postman CLI CI execution readiness
 
 ## Role & Persona
@@ -38,13 +39,16 @@ Postman Collection Progress:
 
 > **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
-### Step 1: Gather Inputs (Ask Before Guessing)
+### Step 1: Gather Inputs & Execution Mode (Ask Before Guessing)
 
 Confirm any missing parameters explicitly with the user:
-1. **Issue Key or Feature Slug** (default `local` if not tracked by an issue).
-2. **Output Directory:** Default `<workspace_root>/ai/<ISSUE_KEY|local>/postman/`. If the user specifies a custom directory (such as `tests/postman/`), honor that path strictly.
-3. **Target Language for Descriptions & Plan:** `ENG` or `TR` (default `ENG` if unspecified; ask if unclear).
-4. **Auth Flow & Side-Effect Boundaries:** Confirm token/auth endpoint, multi-tenant context switching (if any), and whether any endpoint triggers irreversible external side effects.
+1. **Execution Mode:**
+   - **Feature Mode (default):** Create/update a ticket-scoped collection in `<workspace_root>/ai/<ISSUE_KEY|local>/postman/` (or any custom directory specified by the user).
+   - **Promote / Regression Mode:** Promote selected scenarios from an approved feature collection or PR diff into a single living domain regression collection (default `tests/postman/<domain>/` or user-specified path) following [references/REGRESSION_PROMOTION.md](references/REGRESSION_PROMOTION.md).
+2. **Issue Key or Feature Slug** (default `local` if not tracked by an issue).
+3. **Output Directory:** Honors the mode default above or any custom path provided by the user.
+4. **Target Language for Descriptions & Plan:** `ENG` or `TR` (default `ENG` if unspecified; ask if unclear).
+5. **Auth Flow & Side-Effect Boundaries:** Confirm token/auth endpoint, multi-tenant context switching (if any), and whether any endpoint triggers irreversible external side effects.
 
 ### Step 2: Inspect Existing Artifacts & Contracts
 
@@ -66,10 +70,11 @@ Mark any detail that cannot be verified from code or specs as `Verify on first r
 
 Draft `<output_dir>/PLAN.md` using [assets/plan-template.md](assets/plan-template.md) before writing collection JSON:
 
-1. **Collection Split Strategy:** Decide between a single collection or modular domain/channel collections (all sharing an identical `00 Setup`, collection `event`, and `auth` block).
+1. **Collection Split Strategy:** Decide between a single collection or modular domain/channel collections (all sharing an identical `00 Setup`, collection `event`, and `auth` block). In **Promote / Regression Mode**, keep one `<Domain> - Regression.postman_collection.json` per domain rather than splitting Smoke and Full into separate files.
 2. **Folder Architecture:**
    - `00 Setup`: Fail-fast environment variable check (`prerequest`), `runId` generation, initial auth (`auth.type: "noauth"`).
-   - `01..N Feature / Domain Folders`: Positive, negative (`400`/`401`/`403`/`404`/`409`), edge, and contract cases. Minimize cross-folder coupling so individual folders can run after `00 Setup` via `--folder`.
+   - `01 Smoke` *(required in domain regression suites)*: Fast, synchronous critical-path checks capped at ~10–15 requests so PR runs finish in ≤ 2 minutes.
+   - `02..98 Feature / Regression Folders`: Positive, negative (`400`/`401`/`403`/`404`/`409`), edge, async polling, and contract cases. Minimize cross-folder coupling so individual folders can run after `00 Setup` via `--folder`.
    - `99 Teardown`: Idempotent cleanup (`204` or `404`) and `pm.collectionVariables.unset(...)` for runtime keys.
 3. **Zero Empty Folders:** Never create empty folders as placeholders for manual steps; document manual checks in `PLAN.md`.
 4. **Scenario Matrix:** List every request ID (`<PREFIX>-<NN>`), method, URL, expected HTTP status + error code/message, and JSON Schema contract key.
@@ -141,9 +146,9 @@ Repeat fix → re-validate until exit code is `0`. If still failing after 3 retr
 ## Phase 4: CI / Runner Readiness
 
 Follow [references/CI_EXECUTION.md](references/CI_EXECUTION.md) to provide ready-to-run headless execution commands for the generated files:
-1. **Newman** full run and targeted `--folder` smoke run (using `--delay-request` instead of script sleeps, plus JUnit reporting).
-2. **Postman CLI** run command using `postman collection run`.
-3. **CI Pre-Gate** invoking `validate-collection.sh` prior to live HTTP execution.
+1. **Newman & Postman CLI — PR Smoke Profile (1–2 min):** `--folder "00 Setup" --folder "01 Smoke" --folder "99 Teardown"` for domain regression suites.
+2. **Newman & Postman CLI — Full Run (Feature or Nightly/Pre-Prod Regression):** Full collection sequential execution with `--delay-request` (never script sleeps) and JUnit reporting.
+3. **CI Pre-Gate:** Invoke `validate-collection.sh` prior to live HTTP execution.
 
 ---
 
@@ -164,6 +169,7 @@ Present a concise summary containing:
 - [references/CONTRACT_AND_SCHEMA.md](references/CONTRACT_AND_SCHEMA.md) — Ajv strict schema rules, collection variable storage, SLA & dual error checks
 - [references/SECURITY_AND_VARIABLES.md](references/SECURITY_AND_VARIABLES.md) — Vault, secret env templates, variable scopes, fail-fast setup, safe token refresh
 - [references/ASYNC_CHAINING_AND_ISOLATION.md](references/ASYNC_CHAINING_AND_ISOLATION.md) — `runId`, `PRE -> Action -> Verify`, `99 Teardown`, bounded polling, builder pattern
+- [references/REGRESSION_PROMOTION.md](references/REGRESSION_PROMOTION.md) — Two-layer lifecycle, selective promotion filter, `01 Smoke` budget gate, safe merge & pruning
 - [references/CI_EXECUTION.md](references/CI_EXECUTION.md) — Newman, Postman CLI, and CI/CD pipeline setup
 - [assets/collection-v2.1-skeleton.json](assets/collection-v2.1-skeleton.json) — Reference Collection v2.1 template
 - [assets/environment-template.json](assets/environment-template.json) — Reference secret-safe environment template
