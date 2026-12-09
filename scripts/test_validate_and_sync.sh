@@ -434,6 +434,147 @@ assert_fails_with \
     "reserved words" \
     bash "$SCAFFOLD_SCRIPT" "claude-foo" --output "$sc_min_out"
 
+POSTMAN_VALIDATOR="${REPO_ROOT_DIR}/skills/postman-collection-generator/scripts/validate-collection.sh"
+readonly POSTMAN_VALIDATOR
+POSTMAN_SKELETON="${REPO_ROOT_DIR}/skills/postman-collection-generator/assets/collection-v2.1-skeleton.json"
+readonly POSTMAN_SKELETON
+POSTMAN_ENV_TEMPLATE="${REPO_ROOT_DIR}/skills/postman-collection-generator/assets/environment-template.json"
+readonly POSTMAN_ENV_TEMPLATE
+
+# ==============================================================================
+# validate-collection.sh Tests
+# ==============================================================================
+
+echo ""
+echo "━━━ validate-collection.sh Tests ━━━"
+echo ""
+
+# 1. Valid skeleton + env template passes
+assert_passes \
+    "given_valid_skeleton_and_env_when_validated_then_passes" \
+    bash "$POSTMAN_VALIDATOR" "$POSTMAN_SKELETON" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 2. Identical split collections pass --check-shared "00 Setup"
+pm_shared_ok="${TEST_ROOT}/pm_shared_ok"
+mkdir -p "$pm_shared_ok"
+cp "$POSTMAN_SKELETON" "${pm_shared_ok}/One.postman_collection.json"
+cp "$POSTMAN_SKELETON" "${pm_shared_ok}/Two.postman_collection.json"
+assert_passes \
+    "given_identical_shared_setup_when_checked_then_passes" \
+    bash "$POSTMAN_VALIDATOR" "$pm_shared_ok" --env "$POSTMAN_ENV_TEMPLATE" --check-shared "00 Setup"
+
+# 3. Divergent 00 Setup triggers [DRIFT]
+pm_shared_drift="${TEST_ROOT}/pm_shared_drift"
+mkdir -p "$pm_shared_drift"
+cp "$POSTMAN_SKELETON" "${pm_shared_drift}/One.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.item[0].description = 'Changed setup description';
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "${pm_shared_drift}/Two.postman_collection.json"
+assert_fails_with \
+    "given_divergent_setup_folder_when_checked_then_fails_drift" \
+    "[DRIFT]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_shared_drift" --env "$POSTMAN_ENV_TEMPLATE" --check-shared "00 Setup"
+
+# 4. setTimeout triggers strict [QUALITY] failure
+pm_timeout="${TEST_ROOT}/timeout.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.item[1].item[0].event[0].script.exec.push('setTimeout(function () {}, 500);');
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_timeout"
+assert_fails_with \
+    "given_settimeout_in_script_when_validated_then_fails_quality" \
+    "[QUALITY]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_timeout" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 5. Missing Ajv / JSON Schema triggers strict [CONTRACT] failure
+pm_nocontract="${TEST_ROOT}/nocontract.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.item[1].item[0].event[0].script.exec = [
+  'pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });',
+  'const body = pm.response.json();',
+  'pm.collectionVariables.set(\"createdOrderId\", body.id);'
+];
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_nocontract"
+assert_fails_with \
+    "given_json_parse_without_schema_when_validated_then_fails_contract" \
+    "[CONTRACT]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_nocontract" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 6. Hardcoded JWT + non-empty secret var + missing noauth on login trigger [SECURITY]
+pm_sec="${TEST_ROOT}/security.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.variable.find(v => v.key === 'accessToken').value = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456';
+delete c.item[0].item[0].request.auth;
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_sec"
+assert_fails_with \
+    "given_hardcoded_jwt_and_missing_noauth_when_validated_then_fails_security" \
+    "[SECURITY]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_sec" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 7. Undefined variable triggers [VARIABLES]
+pm_undef="${TEST_ROOT}/undef.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.item[1].item[0].request.url.raw = '{{baseUrl}}/api/v1/orders?tenant={{missingTenant}}';
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_undef"
+assert_fails_with \
+    "given_undefined_variable_when_validated_then_fails_variables" \
+    "[VARIABLES]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_undef" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 8. Deprecated postman.setNextRequest triggers [QUALITY]
+pm_dep="${TEST_ROOT}/deprecated.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.item[1].item[0].event[0].script.exec.push('postman.setNextRequest(null);');
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_dep"
+assert_fails_with \
+    "given_deprecated_setnextrequest_when_validated_then_fails_quality" \
+    "[QUALITY]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_dep" --env "$POSTMAN_ENV_TEMPLATE"
+
+# 9. Non-secret env type for password triggers [ENV]
+pm_bad_env="${TEST_ROOT}/bad.postman_environment.template.json"
+node -e "
+const fs = require('fs');
+const e = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+e.values.find(v => v.key === 'apiPassword').type = 'default';
+fs.writeFileSync(process.argv[2], JSON.stringify(e, null, 2));
+" "$POSTMAN_ENV_TEMPLATE" "$pm_bad_env"
+assert_fails_with \
+    "given_unmasked_secret_in_env_when_validated_then_fails_env" \
+    "[ENV]" \
+    bash "$POSTMAN_VALIDATOR" "$POSTMAN_SKELETON" --env "$pm_bad_env"
+
+# 10. _exporter_id and empty folder trigger [HYGIENE]
+pm_hyg="${TEST_ROOT}/hygiene.postman_collection.json"
+node -e "
+const fs = require('fs');
+const c = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+c.info._exporter_id = '123456';
+c.item.push({ name: '02 Empty Folder', item: [] });
+fs.writeFileSync(process.argv[2], JSON.stringify(c, null, 2));
+" "$POSTMAN_SKELETON" "$pm_hyg"
+assert_fails_with \
+    "given_exporter_id_and_empty_folder_when_validated_then_fails_hygiene" \
+    "[HYGIENE]" \
+    bash "$POSTMAN_VALIDATOR" "$pm_hyg" --env "$POSTMAN_ENV_TEMPLATE"
+
 # ==============================================================================
 # Results
 # ==============================================================================

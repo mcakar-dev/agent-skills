@@ -116,6 +116,7 @@ Documents created:
 - **java-code-generator** for Java / Spring Boot implementation
 - **react-code-generator** for React / TypeScript frontend implementation
 - **bash-script-generator** for shell automation implementation
+- **postman-collection-generator** for API test collections and contract tests
 - **demo-generator** when preparing a stakeholder sprint demo
 
 ---

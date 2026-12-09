@@ -1,0 +1,391 @@
+{
+  "info": {
+    "_postman_id": "00000000-0000-4000-8000-000000000001",
+    "name": "Orders API - Contract and E2E Suite",
+    "description": "Reference Postman Collection v2.1 skeleton demonstrating fail-fast setup, resilient token refresh, Ajv JSON Schema contract validation, runId isolation, and idempotent teardown.\n\nPrerequisites:\n- Import and populate the matching *.postman_environment.template.json before running.\n- Run folder 00 Setup first (or run the full collection sequentially).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const issuedAt = Number(pm.collectionVariables.get('tokenIssuedAt') || 0);",
+          "const maxAgeMs = 50 * 60 * 1000;",
+          "const isSetup = pm.info.requestName.indexOf('SETUP-') === 0;",
+          "if (!isSetup && issuedAt > 0 && Date.now() - issuedAt > maxAgeMs) {",
+          "    const authUrl = pm.variables.replaceIn('{{authUrl}}');",
+          "    pm.sendRequest({",
+          "        url: authUrl + '/api/v1/auth/login',",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json' },",
+          "        body: {",
+          "            mode: 'raw',",
+          "            raw: JSON.stringify({",
+          "                username: pm.variables.get('apiUsername'),",
+          "                password: pm.variables.get('apiPassword')",
+          "            })",
+          "        }",
+          "    }, function (err, res) {",
+          "        if (err || !res || res.code !== 200) {",
+          "            console.error('Auth refresh failed with status: ' + (res ? res.code : 'network_error'));",
+          "            return;",
+          "        }",
+          "        try {",
+          "            const data = res.json();",
+          "            if (data && data.accessToken) {",
+          "                pm.collectionVariables.set('accessToken', data.accessToken);",
+          "                pm.collectionVariables.set('tokenIssuedAt', String(Date.now()));",
+          "            }",
+          "        } catch (parseErr) {",
+          "            console.error('Auth refresh JSON parse failed: ' + parseErr.message);",
+          "        }",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const maxMs = Number(pm.collectionVariables.get('maxResponseTimeMs') || 2000);",
+          "pm.test('Response time within SLA (< ' + maxMs + ' ms)', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(maxMs);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{apiHost}}/orders-service",
+      "description": "Base URL for the Orders API service"
+    },
+    {
+      "key": "authUrl",
+      "value": "{{apiHost}}/auth-service",
+      "description": "Base URL for the authentication service"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "description": "Runtime bearer token populated by SETUP-01"
+    },
+    {
+      "key": "tokenIssuedAt",
+      "value": "",
+      "description": "Epoch millisecond timestamp when accessToken was issued"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "description": "Unique execution correlation ID generated in SETUP-01"
+    },
+    {
+      "key": "maxResponseTimeMs",
+      "value": "2000",
+      "description": "Default response time SLA threshold in milliseconds"
+    },
+    {
+      "key": "pollAttempt",
+      "value": "0",
+      "description": "Bounded polling attempt counter"
+    },
+    {
+      "key": "pollMaxAttempts",
+      "value": "10",
+      "description": "Maximum allowed polling retries before failing"
+    },
+    {
+      "key": "createdOrderId",
+      "value": "",
+      "description": "Order ID created in ORD-01 and cleaned up in CLEAN-01"
+    },
+    {
+      "key": "schema_auth_response",
+      "value": "{\"type\":\"object\",\"required\":[\"accessToken\",\"tokenType\",\"expiresIn\"],\"properties\":{\"accessToken\":{\"type\":\"string\",\"minLength\":1},\"tokenType\":{\"type\":\"string\"},\"expiresIn\":{\"type\":\"integer\",\"minimum\":1}},\"additionalProperties\":false}",
+      "description": "Strict JSON Schema for authentication responses"
+    },
+    {
+      "key": "schema_order_response",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"correlationId\",\"status\",\"totalAmount\"],\"properties\":{\"id\":{\"type\":\"string\",\"minLength\":1},\"correlationId\":{\"type\":\"string\",\"minLength\":1},\"status\":{\"type\":\"string\",\"enum\":[\"CREATED\",\"PROCESSING\",\"COMPLETED\"]},\"totalAmount\":{\"type\":\"number\",\"minimum\":0},\"notes\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false}",
+      "description": "Strict JSON Schema for order resource responses"
+    },
+    {
+      "key": "schema_error_response",
+      "value": "{\"type\":\"object\",\"required\":[\"code\",\"message\"],\"properties\":{\"code\":{\"type\":\"string\",\"minLength\":1},\"message\":{\"type\":\"string\",\"minLength\":1},\"details\":{\"type\":[\"array\",\"null\"],\"items\":{\"type\":\"string\"}}},\"additionalProperties\":false}",
+      "description": "Strict JSON Schema for standardized API error payloads"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Setup",
+      "description": "Fail-fast environment verification, runId generation, and initial authentication.",
+      "item": [
+        {
+          "name": "SETUP-01 | Authenticate and initialize run context",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const required = ['apiHost', 'apiUsername', 'apiPassword'];",
+                  "const missing = required.filter(function (key) {",
+                  "    const val = pm.variables.get(key);",
+                  "    return val === undefined || val === null || String(val).trim() === '';",
+                  "});",
+                  "if (missing.length > 0) {",
+                  "    pm.execution.skipRequest();",
+                  "    throw new Error('Missing required environment variables: ' + missing.join(', '));",
+                  "}",
+                  "pm.collectionVariables.set('runId', String(Date.now()));",
+                  "pm.collectionVariables.set('pollAttempt', '0');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv({ allErrors: true, verbose: true });",
+                  "const schema = JSON.parse(pm.collectionVariables.get('schema_auth_response'));",
+                  "pm.test('Auth response matches strict JSON Schema', function () {",
+                  "    const valid = ajv.validate(schema, body);",
+                  "    pm.expect(valid, ajv.errorsText()).to.be.true;",
+                  "});",
+                  "pm.collectionVariables.set('accessToken', body.accessToken);",
+                  "pm.collectionVariables.set('tokenIssuedAt', String(Date.now()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{apiUsername}}\",\n  \"password\": \"{{apiPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{authUrl}}/api/v1/auth/login",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "**Purpose:** Verify required environment variables before network traffic, generate runId, and obtain an initial bearer token.\n**Expected:** HTTP 200 with accessToken matching schema_auth_response.\n**Precondition:** Environment template values populated."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "01 Core Flows",
+      "description": "Positive and negative contract scenarios for order creation.",
+      "item": [
+        {
+          "name": "ORD-01 | Create order with valid payload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv({ allErrors: true, verbose: true });",
+                  "const schema = JSON.parse(pm.collectionVariables.get('schema_order_response'));",
+                  "pm.test('Order response matches strict JSON Schema', function () {",
+                  "    const valid = ajv.validate(schema, body);",
+                  "    pm.expect(valid, ajv.errorsText()).to.be.true;",
+                  "});",
+                  "pm.test('Order echoes correlationId and CREATED status', function () {",
+                  "    pm.expect(body.correlationId).to.eql('ORD-' + pm.collectionVariables.get('runId'));",
+                  "    pm.expect(body.status).to.eql('CREATED');",
+                  "});",
+                  "pm.collectionVariables.set('createdOrderId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correlationId\": \"ORD-{{runId}}\",\n  \"customerEmail\": \"{{testEmail}}\",\n  \"items\": [\n    {\n      \"sku\": \"SKU-100\",\n      \"quantity\": 2,\n      \"unitPrice\": 49.5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "**Purpose:** Verify order creation succeeds and conforms to schema_order_response.\n**Expected:** HTTP 201 with CREATED status and persisted order ID.\n**Precondition:** SETUP-01 succeeded."
+          },
+          "response": []
+        },
+        {
+          "name": "ORD-02 | Reject negative quantity order (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const Ajv = require('ajv');",
+                  "const ajv = new Ajv({ allErrors: true, verbose: true });",
+                  "const schema = JSON.parse(pm.collectionVariables.get('schema_error_response'));",
+                  "pm.test('Error payload matches strict JSON Schema', function () {",
+                  "    const valid = ajv.validate(schema, body);",
+                  "    pm.expect(valid, ajv.errorsText()).to.be.true;",
+                  "});",
+                  "pm.test('Error code and message identify validation failure', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "    pm.expect(body.message.toLowerCase()).to.include('quantity');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correlationId\": \"ORD-NEG-{{runId}}\",\n  \"customerEmail\": \"{{testEmail}}\",\n  \"items\": [\n    {\n      \"sku\": \"SKU-100\",\n      \"quantity\": -1,\n      \"unitPrice\": 49.5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "**Purpose:** Verify negative quantity is rejected with deterministic error code and message.\n**Expected:** HTTP 400 with code VALIDATION_ERROR and message mentioning quantity.\n**Precondition:** SETUP-01 succeeded."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "99 Teardown",
+      "description": "Idempotent resource cleanup and runtime variable reset.",
+      "item": [
+        {
+          "name": "CLEAN-01 | Delete test order and clear runtime variables",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cleanup status is 204 or 404 (idempotent)', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204, 404]);",
+                  "});",
+                  "pm.collectionVariables.unset('createdOrderId');",
+                  "pm.collectionVariables.unset('pollAttempt');",
+                  "pm.collectionVariables.unset('accessToken');",
+                  "pm.collectionVariables.unset('tokenIssuedAt');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{createdOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{createdOrderId}}"
+              ]
+            },
+            "description": "**Purpose:** Idempotently remove the test order created during ORD-01 and clear runtime collection state.\n**Expected:** HTTP 204 (deleted) or 404 (already absent).\n**Precondition:** Run after 01 Core Flows."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

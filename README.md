@@ -17,6 +17,7 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 | `java-code-generator` | Generates Java code following TDD and Clean Architecture principles |
 | `java-code-reviewer` | Reviews Java code for Clean Code, OOP, SOLID, and Design Pattern violations |
 | `java-unit-test-writer` | Generates unit tests with 100% delta coverage following TDD practices |
+| `postman-collection-generator` | Generates Postman Collection v2.1 API test suites with Ajv JSON Schema validation and secret-safe environment templates |
 | `react-code-generator` | Generates React and TypeScript code following TDD, Clean Architecture, and SOLID principles |
 | `react-code-reviewer` | Reviews React/TypeScript frontend code for security, hooks correctness, performance, and Clean Code violations |
 | `react-unit-test-writer` | Generates React/TypeScript component, hook, and adapter tests using Vitest/Jest and React Testing Library |
@@ -35,6 +36,10 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
 │   └── stories_<KEY>.md
 ├── review/            — Code review reports, script review reports
 │   └── review-<YYYY-MM-DD-HHmm>.md
+├── postman/           — API test collections, secret-safe env templates, and test plans
+│   ├── <Collection>.postman_collection.json
+│   ├── <Service>.postman_environment.template.json
+│   └── PLAN.md
 └── demo/              — Interactive sprint demo presentations (or demo/tr/ & demo/en/ for TR+ENG)
     ├── index.html
     ├── style.css
@@ -49,8 +54,10 @@ Skills are designed to be composed in sequence. Each skill's final phase referen
 
 ```
 story-splitter  ──►  document-generator  ──►  java-code-generator  ──►  java-code-reviewer  ──►  java-unit-test-writer  ──►  commit-message-generator
-                                  │
+                                  │                                                                   │
                                   ├──►  react-code-generator  ──►  react-code-reviewer  ──►  react-unit-test-writer  ──►  commit-message-generator
+                                  │                                                                   │
+                                  ├──►  postman-collection-generator  ───────────────────────────────┴──►  commit-message-generator
                                   │
                                   └──►  demo-generator
 
@@ -62,10 +69,11 @@ blog-post-writer  ──►  blog-post-reviewer
 | Trigger | Skill | Produces | Next Skill |
 |---------|-------|---------|-----------|
 | Large requirement | `story-splitter` | `stories_<KEY>.md` | `document-generator` |
-| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `react-code-generator` / `bash-script-generator` / `demo-generator` |
+| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `react-code-generator` / `bash-script-generator` / `postman-collection-generator` / `demo-generator` |
 | TDD document ready (Java) | `java-code-generator` | Source + test files | `java-code-reviewer` |
 | Code changes staged (Java) | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
-| Java unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` |
+| Java unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` (or `postman-collection-generator` for API suites) |
+| API / Postman test suite requested | `postman-collection-generator` | `*.postman_collection.json`, `*.postman_environment.template.json`, `PLAN.md` | `commit-message-generator` |
 | React feature / TDD ready | `react-code-generator` | Components, hooks, adapters + tests | `react-code-reviewer` |
 | React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `react-unit-test-writer` |
 | React unit tests & coverage green | `react-unit-test-writer` | `*.test.tsx` / `*.test.ts` + coverage | `commit-message-generator` |

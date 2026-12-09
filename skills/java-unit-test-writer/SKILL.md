@@ -304,7 +304,7 @@ diff-cover Summary:
   Missing: [list any uncovered lines or "none"]
 ```
 
-**Next Skill:** Use the **commit-message-generator** skill once tests and review pass to create a conventional commit.
+**Next Skill:** Use the **commit-message-generator** skill once tests and review pass to create a conventional commit (or chain **postman-collection-generator** first when API endpoints also need Postman contract/E2E tests).
 
 ### Failure output
 
