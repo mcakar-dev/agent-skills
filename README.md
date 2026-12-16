@@ -35,6 +35,10 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
 │   ├── doc_<KEY>_ENG.md
 │   ├── doc_<KEY>_TR.md
 │   └── stories_<KEY>.md
+├── sql/               — Optional companion DB scripts (only when TDD has DB changes)
+│   ├── <KEY>.ddl / <KEY>.dml
+│   ├── <KEY>_rollback.ddl / <KEY>_rollback.dml
+│   └── <KEY>_pre_check.sql / <KEY>_post_check.sql
 ├── review/            — Code review reports, script review reports
 │   └── review-<YYYY-MM-DD-HHmm>.md
 ├── postman/           — API test collections, secret-safe env templates, and test plans

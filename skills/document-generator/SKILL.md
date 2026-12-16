@@ -12,6 +12,7 @@ Activate when the user wants to:
 - Create a Technical Design Document (TDD) for a Jira issue, GitHub issue, or feature slug
 - Generate technical documentation in Turkish (`TR`), English (`ENG`), or both (`TR+ENG`)
 - Document a feature with architecture, risks, and test scenarios
+- Optionally generate companion DDL/DML, rollback, and pre/post check SQL scripts when a TDD includes database changes
 - Review or update existing TDD files
 
 ## Workflow
@@ -50,15 +51,19 @@ Ask for any missing details:
 - **Target Language** — If not specified by the user, **ask explicitly before generating:**
   > "Which language(s) should I generate? Choose: `TR`, `ENG`, or `TR+ENG`."
 - **Requirements / Description** (raw text or structured notes)
+- **Database Scripts (conditional)** — Only if the requirements include database schema (`DDL`) or data (`DML`) changes and the user has not already specified, ask explicitly before generating:
+  > "This change includes database updates. Should I also generate external DB scripts (`.ddl`, `.dml`, rollback, pre/post check) under `ai/<ISSUE_KEY>/sql/`?"
+  (If there are no DB changes, do not ask and do not generate scripts.)
 
 ### Define output paths (generate ONLY the requested language file(s))
 
 - **ENG:** `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_ENG.md`
 - **TR:** `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_TR.md`
+- **DB Scripts (optional, only when DB changes exist and confirmed):** `<workspace_root>/ai/<ISSUE_KEY>/sql/` (see [references/DB_SCRIPTS.md](references/DB_SCRIPTS.md))
 
 ### Check for existing files
 
-If the target file(s) already exist, ask: **"Files exist. Overwrite or Update?"**
+If the target `.md` file(s) (or target script files under `ai/<ISSUE_KEY>/sql/` when DB script generation is requested) already exist, ask: **"Files exist. Overwrite or Update?"**
 - **Overwrite:** Replace existing content from scratch.
 - **Update:** Ask which sections to revise, then apply targeted changes only.
 
@@ -99,6 +104,13 @@ Use template: [assets/template-tr.md](assets/template-tr.md)
 
 Follow [references/SHARED_TURKISH_TERMS.md](references/SHARED_TURKISH_TERMS.md) and [references/TRANSLATION.md](references/TRANSLATION.md) for localization and suffix harmony rules.
 
+### Companion Database Scripts (only when DB changes exist AND user confirmed)
+
+Follow [references/DB_SCRIPTS.md](references/DB_SCRIPTS.md):
+- **Output Directory:** `<workspace_root>/ai/<ISSUE_KEY>/sql/`
+- **Naming:** `<ISSUE_KEY>.ddl`, `<ISSUE_KEY>.dml`, `<ISSUE_KEY>_rollback.ddl`, `<ISSUE_KEY>_rollback.dml`, `<ISSUE_KEY>_pre_check.sql`, `<ISSUE_KEY>_post_check.sql`
+- **Zero Empty Files & Mandatory Rollbacks:** Generate only the script types actually required (never create empty `.ddl`/`.dml` files); every `.ddl` or `.dml` must include its matching `_rollback` script, plus read-only `_pre_check.sql` and `_post_check.sql`.
+
 ---
 
 ## Phase 4: Final Validation
@@ -108,6 +120,7 @@ After creating the requested file(s), list **only the file(s) generated**:
 ```
 Documents created:
 - <list generated doc_<ISSUE_KEY>_*.md path(s)>
+- <list generated ai/<ISSUE_KEY>/sql/* path(s), only if DB scripts were generated>
 
 **Next Step:** Review the 'Risks' section. I have highlighted [X] potential failure points.
 ```
@@ -182,6 +195,12 @@ These rules apply to **all generated documents** regardless of topic or language
   ```
   * **Inline Label:** content here   ← OK, no blank line needed
   ```
+
+### Rule 6 — Database Script References: Concept First, No Paths or Check Filenames
+
+- Describe schema changes, data backfills, and verification steps conceptually in the TDD rather than citing script filenames.
+- **Forbidden** anywhere in the TDD: local workspace paths (`ai/<ISSUE_KEY>/sql/...`), relative links to scripts, and check script filenames (`*_pre_check.sql`, `*_post_check.sql`).
+- **Permitted exception:** Only when genuinely required to clarify rollout or rollback execution ordering (for example in §9.1 / §9.2), bare DDL/DML and rollback filenames without any directory path (e.g., `PAY-102.ddl`, `PAY-102.dml`, `PAY-102_rollback.dml`, `PAY-102_rollback.ddl`) may be mentioned.
 
 ---
 

@@ -159,11 +159,11 @@ sequenceDiagram
 
 ### 9.1 Rollout Plan
 
-* **Database Migration:** (Flyway/Liquibase version)
-* **Backfill Strategy:** (Old data population? Script link?)
+* **Database Migration:** (Schema/data change summary or Flyway/Liquibase version; mention bare DDL/DML filenames without paths only if execution order requires it — never include local paths or check script names)
+* **Backfill Strategy:** (Old data population approach; describe conceptually without local file paths or script links)
 * **Deployment Steps:** (Canary? Blue/Green?)
 
 ### 9.2 Rollback Plan
 
 * **Code Revert:** (Git revert strategy)
-* **Data Revert:** (Backward compatible? Data fix?)
+* **Data Revert:** (Backward compatible? Conceptual data revert strategy; mention bare rollback DDL/DML filenames without paths only if execution order requires it)

@@ -159,11 +159,11 @@ sequenceDiagram
 
 ### 9.1 Rollout Planı
 
-* **Database Migration:** (Flyway/Liquibase versiyonu)
-* **Backfill Stratejisi:** (Eski veri doldurma? Script linki?)
+* **Database Migration:** (Şema/veri değişikliği özeti veya Flyway/Liquibase versiyonu; yalnızca çalıştırma sırası gerektiriyorsa yolsuz çıplak DDL/DML dosya adlarını belirtin — yerel dosya yolu veya check script adlarını asla eklemeyin)
+* **Backfill Stratejisi:** (Eski veri doldurma yaklaşımı; yerel dosya yolu veya script linki olmadan kavramsal olarak açıklayın)
 * **Deploy Adımları:** (Canary? Blue/Green?)
 
 ### 9.2 Rollback Planı
 
 * **Code Revert:** (Git revert stratejisi)
-* **Data Revert:** (Geriye uyumlu mu? Veri düzeltme?)
+* **Data Revert:** (Geriye uyumlu mu? Kavramsal veri geri alma stratejisi; yalnızca çalıştırma sırası gerektiriyorsa yolsuz çıplak rollback DDL/DML dosya adlarını belirtin)
