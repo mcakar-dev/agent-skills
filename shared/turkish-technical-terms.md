@@ -46,13 +46,13 @@ Use auxiliary verbs `etmek` / `yapmak` / `almak`:
 `Cache`, `Database`, `Schema`, `Index`, `Query`, `CRUD`, `ORM`, `Migration`, `Transaction`, `Batch`, `Flyway`, `Liquibase`
 
 ### Network & API
-`Endpoint`, `Timeout`, `Retry`, `Exponential Backoff`, `Request`, `Response`, `Payload`, `Webhook`, `REST`, `SOAP`, `GraphQL`, `Callback`, `Swagger`, `OpenAPI`
+`Endpoint`, `Timeout`, `Retry`, `Exponential Backoff`, `Request`, `Response`, `Payload`, `Webhook`, `REST`, `SOAP`, `GraphQL`, `Callback`, `Swagger`, `OpenAPI`, `Base URL`, `Header`, `Query Parameter`, `Path Parameter`, `Status Code`, `JSON`, `cURL`, `Pagination`, `Changelog`, `Deprecation`, `Sandbox`
 
 ### Testing & Observability
 `Unit Test`, `Integration Test`, `Mock`, `Stub`, `Coverage`, `TDD`, `BDD`, `Assertion`, `Fixture`, `Edge Case`, `Trace ID`, `Dashboard`, `Alert`, `Log`, `Stack Trace`
 
 ### Security
-`Token`, `OAuth`, `JWT`, `SSL/TLS`, `Firewall`, `Authentication`, `Authorization`, `Rate Limiting`, `PII`, `Vault`
+`Token`, `OAuth`, `JWT`, `SSL/TLS`, `Firewall`, `Authentication`, `Authorization`, `Rate Limiting`, `PII`, `Vault`, `Bearer Token`, `Whitelist`, `API Key`
 
 ### Cloud & Infrastructure
 `Container`, `Kubernetes`, `Docker`, `Cluster`, `Pod`, `Node`, `Namespace`, `Ingress`, `Helm`
@@ -76,3 +76,6 @@ Use auxiliary verbs `etmek` / `yapmak` / `almak`:
 | Risks & Mitigation Strategies | Riskler & Azaltma Stratejileri |
 | Test Scenarios | Test Senaryoları |
 | Acceptance Criteria | Kabul Kriterleri |
+| Integration Guide | Entegrasyon Kılavuzu |
+| Error Catalog | Hata Kataloğu |
+| Environments | Ortamlar |

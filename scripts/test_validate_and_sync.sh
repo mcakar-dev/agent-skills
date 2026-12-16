@@ -576,6 +576,205 @@ assert_fails_with \
     bash "$POSTMAN_VALIDATOR" "$pm_hyg" --env "$POSTMAN_ENV_TEMPLATE"
 
 # ==============================================================================
+# validate-integration-doc.sh Tests
+# ==============================================================================
+
+echo ""
+echo "━━━ validate-integration-doc.sh Tests ━━━"
+echo ""
+
+DOC_VALIDATOR="${REPO_ROOT_DIR}/skills/api-integration-doc-generator/scripts/validate-integration-doc.sh"
+readonly DOC_VALIDATOR
+DOC_ASSETS_DIR="${REPO_ROOT_DIR}/skills/api-integration-doc-generator/assets"
+readonly DOC_ASSETS_DIR
+DOC_TEMPLATE_ENG="${DOC_ASSETS_DIR}/template-eng.md"
+readonly DOC_TEMPLATE_ENG
+DOC_TEMPLATE_TR="${DOC_ASSETS_DIR}/template-tr.md"
+readonly DOC_TEMPLATE_TR
+
+# 1. Valid ENG template passes
+assert_passes \
+    "given_valid_eng_integration_template_when_validated_then_passes" \
+    bash "$DOC_VALIDATOR" "$DOC_TEMPLATE_ENG"
+
+# 2. Valid TR template passes
+assert_passes \
+    "given_valid_tr_integration_template_when_validated_then_passes" \
+    bash "$DOC_VALIDATOR" "$DOC_TEMPLATE_TR"
+
+# 3. Directory containing both templates passes
+assert_passes \
+    "given_assets_directory_with_templates_when_validated_then_passes" \
+    bash "$DOC_VALIDATOR" "$DOC_ASSETS_DIR"
+
+# 4. Invalid JSON (... ellipsis inside json block) fails with [JSON]
+doc_bad_json="${TEST_ROOT}/doc_bad_json.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('\"scheduledAt\": \"2026-01-20T12:00:00Z\"', '\"scheduledAt\": \"2026-01-20T12:00:00Z\",\n  ...');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_bad_json"
+assert_fails_with \
+    "given_ellipsis_in_json_block_when_validated_then_fails_json" \
+    "[JSON]" \
+    bash "$DOC_VALIDATOR" "$doc_bad_json"
+
+# 5. Dash bullet fails with [CONFLUENCE] and passes with --skip-confluence-check
+doc_dash="${TEST_ROOT}/doc_dash.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('* Synchronous order creation', '- Synchronous order creation');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_dash"
+assert_fails_with \
+    "given_dash_bullet_when_validated_then_fails_confluence" \
+    "[CONFLUENCE]" \
+    bash "$DOC_VALIDATOR" "$doc_dash"
+assert_passes \
+    "given_dash_bullet_when_skip_confluence_flag_set_then_passes" \
+    bash "$DOC_VALIDATOR" "$doc_dash" --skip-confluence-check
+
+# 6. Standalone bold label without blank line fails with [CONFLUENCE]
+doc_bold="${TEST_ROOT}/doc_bold.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('**Request:**\n\n', '**Request:**\n');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_bold"
+assert_fails_with \
+    "given_standalone_bold_without_blank_line_when_validated_then_fails_confluence" \
+    "[CONFLUENCE]" \
+    bash "$DOC_VALIDATOR" "$doc_bold"
+
+# 7. Hardcoded 3-segment JWT fails with [SECURITY]
+doc_jwt="${TEST_ROOT}/doc_jwt.md"
+node -e "
+const fs = require('fs');
+const fakeJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.' + 'eyJzdWIiOiIxMjM0NTY3ODkwIn0.' + 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('<ACCESS_TOKEN>', fakeJwt);
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_jwt"
+assert_fails_with \
+    "given_hardcoded_jwt_when_validated_then_fails_security" \
+    "[SECURITY]" \
+    bash "$DOC_VALIDATOR" "$doc_jwt"
+
+# 8. Unresolved [VERIFY] marker fails with [HYGIENE] and passes with --allow-verify
+doc_verify="${TEST_ROOT}/doc_verify.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8') + '\n* **Rate Quota:** [VERIFY]\n';
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_verify"
+assert_fails_with \
+    "given_unresolved_verify_marker_when_validated_then_fails_hygiene" \
+    "[HYGIENE]" \
+    bash "$DOC_VALIDATOR" "$doc_verify"
+assert_passes \
+    "given_unresolved_verify_marker_when_allow_verify_set_then_passes" \
+    bash "$DOC_VALIDATOR" "$doc_verify" --allow-verify
+
+# 9. Placeholder "..." or whitespace-only " " inside valid JSON fails with [HYGIENE]
+doc_json_ph="${TEST_ROOT}/doc_json_ph.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('\"ORD_VALIDATION_ERROR\"', '\"...\"');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_json_ph"
+assert_fails_with \
+    "given_ellipsis_string_value_in_json_when_validated_then_fails_hygiene" \
+    "[HYGIENE]" \
+    bash "$DOC_VALIDATOR" "$doc_json_ph"
+
+doc_json_ws="${TEST_ROOT}/doc_json_ws.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('\"ORD_VALIDATION_ERROR\"', '\" \"');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_json_ws"
+assert_fails_with \
+    "given_whitespace_only_string_in_json_when_validated_then_fails_hygiene" \
+    "[HYGIENE]" \
+    bash "$DOC_VALIDATOR" "$doc_json_ws"
+
+# 10. Missing required H2 section fails with [SECTIONS]
+doc_sec="${TEST_ROOT}/doc_sec.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('## 5. Operational & Resilience Guidelines', '## 5. Notes');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_sec"
+assert_fails_with \
+    "given_missing_required_section_when_validated_then_fails_sections" \
+    "[SECTIONS]" \
+    bash "$DOC_VALIDATOR" "$doc_sec"
+
+# 11. Missing cURL block fails with [CURL]
+doc_nocurl="${TEST_ROOT}/doc_nocurl.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace(/\bcurl\b/g, 'httpie');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_nocurl"
+assert_fails_with \
+    "given_missing_curl_example_when_validated_then_fails_curl" \
+    "[CURL]" \
+    bash "$DOC_VALIDATOR" "$doc_nocurl"
+
+# 12. Backticked URL in table fails with [CONFLUENCE] and passes with --skip-confluence-check
+doc_bt_url="${TEST_ROOT}/doc_bt_url.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('https://api-sandbox.example.com/orders', '\`https://api-sandbox.example.com/orders\`');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_bt_url"
+assert_fails_with \
+    "given_backticked_url_in_table_when_validated_then_fails_confluence" \
+    "[CONFLUENCE]" \
+    bash "$DOC_VALIDATOR" "$doc_bt_url"
+assert_passes \
+    "given_backticked_url_in_table_when_skip_confluence_set_then_passes" \
+    bash "$DOC_VALIDATOR" "$doc_bt_url" --skip-confluence-check
+
+# 13. Array brackets in table cell fail with [CONFLUENCE] and pass with --skip-confluence-check
+doc_arr_tbl="${TEST_ROOT}/doc_arr_tbl.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('| \`customer.email\` |', '| \`parameters[].key\` |\n| \`exception.messages[].code\` |\n| \`customer.email\` |');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_arr_tbl"
+assert_fails_with \
+    "given_array_brackets_in_table_cell_when_validated_then_fails_confluence" \
+    "[CONFLUENCE]" \
+    bash "$DOC_VALIDATOR" "$doc_arr_tbl"
+assert_passes \
+    "given_array_brackets_in_table_cell_when_skip_confluence_set_then_passes" \
+    bash "$DOC_VALIDATOR" "$doc_arr_tbl" --skip-confluence-check
+
+# 14. Bracketed regex in table cell fails with [CONFLUENCE]
+doc_rx_tbl="${TEST_ROOT}/doc_rx_tbl.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('letters, digits, underscore, or hyphen (see regex below)', () => '\`^[A-Za-z0-9_-]+$\`');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_rx_tbl"
+assert_fails_with \
+    "given_bracketed_regex_in_table_cell_when_validated_then_fails_confluence" \
+    "[CONFLUENCE]" \
+    bash "$DOC_VALIDATOR" "$doc_rx_tbl"
+
+# 15. Valid Markdown link in table cell passes
+doc_md_link="${TEST_ROOT}/doc_md_link.md"
+node -e "
+const fs = require('fs');
+const md = fs.readFileSync(process.argv[1], 'utf8').replace('Open to registered sandbox credentials; synthetic test data only', '[Docs](https://docs.example.com) — sandbox credentials');
+fs.writeFileSync(process.argv[2], md);
+" "$DOC_TEMPLATE_ENG" "$doc_md_link"
+assert_passes \
+    "given_markdown_link_in_table_cell_when_validated_then_passes" \
+    bash "$DOC_VALIDATOR" "$doc_md_link"
+
+# ==============================================================================
 # Results
 # ==============================================================================
 

@@ -52,10 +52,11 @@ Confirm any missing parameters explicitly with the user:
 
 ### Step 2: Inspect Existing Artifacts & Contracts
 
-1. Check for existing Technical Design Documents or Postman files:
+1. Check for existing Technical Design Documents, integration guides, or Postman files:
    ```bash
    find <workspace_root>/ai/<ISSUE_KEY|local> -maxdepth 3 2>/dev/null
    ```
+   Inspect any matching files in `document/`, `integration/`, and `postman/` before generating contracts or assertions.
 2. If modifying an existing `.postman_collection.json`, read it first so manual user edits are never overwritten.
 3. Read the target API's OpenAPI/Swagger file, controllers, DTOs, validators, and error handlers to lock down:
    - Exact HTTP methods, paths, headers, and query parameters
@@ -160,7 +161,7 @@ Present a concise summary containing:
 3. Items marked `Verify on first run` or manual-only scope in `PLAN.md`
 4. Copy-pasteable Newman and Postman CLI execution commands
 
-**Next Skill:** Use **commit-message-generator** once collection validation and any staged project changes are ready to commit.
+**Next Skill:** Use **commit-message-generator** once collection validation and any staged project changes are ready to commit (or **api-integration-doc-generator** if consumer-facing API integration docs are also needed).
 
 ---
 

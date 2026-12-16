@@ -6,6 +6,7 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 
 | Skill | Description |
 |-------|-------------|
+| `api-integration-doc-generator` | Generates consumer-facing REST and async API integration guides in English, Turkish, or both with code-first contract verification, resilience guidelines, error catalogs, Confluence-ready Markdown, and static validation |
 | `bash-script-generator` | Generates production-ready Bash scripts following TDD, Clean Code, SOLID, DRY, KISS, and YAGNI principles |
 | `bash-script-reviewer` | Reviews shell scripts for Clean Code, SOLID, DRY, KISS, and YAGNI violations |
 | `blog-post-writer` | Generates production-ready technical blog posts following Jekyll format |
@@ -40,6 +41,9 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
 │   ├── <Collection>.postman_collection.json
 │   ├── <Service>.postman_environment.template.json
 │   └── PLAN.md
+├── integration/       — Consumer-facing API integration guides (TR, ENG, or both)
+│   ├── <slug>-integration-guide_ENG.md
+│   └── <slug>-integration-guide_TR.md
 └── demo/              — Interactive sprint demo presentations (or demo/tr/ & demo/en/ for TR+ENG)
     ├── index.html
     ├── style.css
@@ -57,6 +61,9 @@ story-splitter  ──►  document-generator  ──►  java-code-generator  �
                                   │                                                                   │
                                   ├──►  react-code-generator  ──►  react-code-reviewer  ──►  react-unit-test-writer  ──►  commit-message-generator
                                   │                                                                   │
+                                  ├──►  api-integration-doc-generator  ◄──────────────────────────────┤
+                                  │                 │                                                 │
+                                  │                 ▼                                                 │
                                   ├──►  postman-collection-generator  ───────────────────────────────┴──►  commit-message-generator
                                   │
                                   └──►  demo-generator
@@ -69,11 +76,12 @@ blog-post-writer  ──►  blog-post-reviewer
 | Trigger | Skill | Produces | Next Skill |
 |---------|-------|---------|-----------|
 | Large requirement | `story-splitter` | `stories_<KEY>.md` | `document-generator` |
-| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `react-code-generator` / `bash-script-generator` / `postman-collection-generator` / `demo-generator` |
+| Jira/GitHub issue or slug | `document-generator` | `doc_<KEY>_TR.md` / `_ENG.md` (`TR`, `ENG`, or `TR+ENG`) | `java-code-generator` / `react-code-generator` / `bash-script-generator` / `api-integration-doc-generator` / `postman-collection-generator` / `demo-generator` |
+| API integration guide requested | `api-integration-doc-generator` | `<slug>-integration-guide_ENG.md` / `_TR.md` (`TR`, `ENG`, or `TR+ENG`) | `postman-collection-generator` / `commit-message-generator` |
 | TDD document ready (Java) | `java-code-generator` | Source + test files | `java-code-reviewer` |
 | Code changes staged (Java) | `java-code-reviewer` | `review-<timestamp>.md` | `java-unit-test-writer` |
-| Java unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` (or `postman-collection-generator` for API suites) |
-| API / Postman test suite requested | `postman-collection-generator` | `*.postman_collection.json`, `*.postman_environment.template.json`, `PLAN.md` | `commit-message-generator` |
+| Java unit tests & coverage green | `java-unit-test-writer` | `*Test.java` + coverage | `commit-message-generator` (or `api-integration-doc-generator` / `postman-collection-generator` for APIs) |
+| API / Postman test suite requested | `postman-collection-generator` | `*.postman_collection.json`, `*.postman_environment.template.json`, `PLAN.md` | `commit-message-generator` (or `api-integration-doc-generator` if consumer docs are also needed) |
 | React feature / TDD ready | `react-code-generator` | Components, hooks, adapters + tests | `react-code-reviewer` |
 | React code changes staged | `react-code-reviewer` | `review-<timestamp>.md` | `react-unit-test-writer` |
 | React unit tests & coverage green | `react-unit-test-writer` | `*.test.tsx` / `*.test.ts` + coverage | `commit-message-generator` |
