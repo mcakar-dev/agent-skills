@@ -33,7 +33,7 @@ React Test Progress:
 ## Phase 0: Check Input & Test Setup
 
 1. Check if the user provided specific component(s), hook(s), or file path(s) to test.
-2. Inspect `package.json` and existing tests to detect:
+2. Read existing project instruction/profile files first (`AGENTS.md`, `.github/copilot-instructions.md`, or user-referenced `*.instructions.md`). Only if those files do not cover the test setup, inspect `package.json` and 1 representative test file to detect:
    - **Test runner:** Jest if configured in project; otherwise default to Vitest.
    - **Network mocking:** MSW (`msw`) if installed; otherwise module boundary mock (`vi.mock` / `jest.mock`).
    - **Test file convention:** `*.test.tsx` vs `*.spec.tsx`, co-located vs `__tests__/`, and existing test naming style.
@@ -94,7 +94,7 @@ npx jest
 
 ## Phase 3: Test Generation
 
-Apply [assets/test-template.md](assets/test-template.md), [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md), and [references/CHECKLIST.md](references/CHECKLIST.md) for every changed module.
+Apply [assets/test-template.md](assets/test-template.md) and [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md) for every changed module; consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand when detailed mocking or edge-case patterns are needed.
 
 ### A. Presentational & Interactive Components
 
@@ -159,7 +159,7 @@ Use `renderHook` + `act` and verify:
 
 **MAX_RETRIES = 3**
 
-See [references/COMMANDS.md](references/COMMANDS.md) for full Vitest, Jest, coverage reporter, and `diff-cover` commands.
+See [references/COMMANDS.md](references/COMMANDS.md) on demand for full Vitest, Jest, coverage reporter, and `diff-cover` commands.
 
 ### Step 1: Run tests with coverage
 
@@ -201,7 +201,7 @@ For each missing branch or line:
 
 ## Phase 5: Self-Review
 
-Verify all generated tests against [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md):
+Verify all generated tests against [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md) (reuse if already in context):
 
 | Check | Fix |
 |-------|-----|

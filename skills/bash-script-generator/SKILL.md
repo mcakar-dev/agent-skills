@@ -44,9 +44,10 @@ Script Generation Progress:
    - Interactive or CI/CD execution?
    - Target shell: `bash` (default), `sh` (POSIX), or `zsh`?
 
-3. **Check for existing scripts:**
+3. **Check existing conventions:**
+   Read existing project instruction/profile files first (`AGENTS.md`, `.github/copilot-instructions.md`, or user-referenced `*.instructions.md`). Only if shell conventions are undocumented, inspect 1–2 representative scripts:
    ```bash
-   find <workspace_root> \( -name "*.sh" -o -name "*.bash" \) -not -path "*/.git/*" -not -path "*/node_modules/*" 2>/dev/null | head -10
+   find <workspace_root> \( -name "*.sh" -o -name "*.bash" \) -not -path "*/.git/*" -not -path "*/node_modules/*" 2>/dev/null | head -2
    ```
 
 4. **Decision tree:**
@@ -129,7 +130,7 @@ main "$@"
 
 ### Step B: Red Phase (Write Failing Tests)
 
-See [references/CHECKLIST.md](references/CHECKLIST.md) for testing patterns.
+Consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand for detailed testing patterns.
 
 **If BATS is available (`test_<script-name>.bats`):**
 ```bash
@@ -189,7 +190,7 @@ bats test_<script-name>.bats   # or: bash test_<script-name>.sh
 
 ### Step C: Green Phase (Implementation)
 
-Write minimal code to pass tests. Follow [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) and [references/CODING_RULES.md](references/CODING_RULES.md).
+Write minimal code to pass tests. Follow [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) (consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand for detailed idioms).
 
 ```bash
 #!/usr/bin/env bash
@@ -259,7 +260,7 @@ main "$@"
 
 ### Step D: Refactor
 
-Apply [references/CODING_RULES.md](references/CODING_RULES.md):
+Refine implementation (consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand for edge-case rules):
 - Function > 50 lines → extract smaller functions; `main()` ≤ 20 lines
 - Duplicate logic (3+ lines) → extract shared helper
 - Magic strings/numbers → extract `readonly` constants
@@ -332,7 +333,7 @@ chmod +x <script-name>.sh
 
 ## Phase 5: Self-Review
 
-Verify against [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) and [references/CHECKLIST.md](references/CHECKLIST.md):
+Verify against [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) (reuse if already in context) and consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand:
 - `#!/usr/bin/env bash` and `set -euo pipefail` present
 - All variables inside functions declared `local`; all expansions quoted (`"$var"`)
 - Zero SC2155 (`readonly`/`local` separated from `$(...)`)

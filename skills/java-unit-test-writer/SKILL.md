@@ -75,10 +75,10 @@ Ignore these patterns:
 
 ```bash
 # Maven
-mvn test -pl <module> -Dtest=*Test
+mvn -B --no-transfer-progress test -pl <module> -Dtest="*Test"
 
 # Gradle
-./gradlew test --tests "*Test"
+./gradlew --console=plain test --tests "*Test"
 ```
 
 **Decision tree:**
@@ -134,7 +134,7 @@ class MyServiceTest {
 
 ### C. Mocking Rules
 
-See [references/CHECKLIST.md](references/CHECKLIST.md) for detailed patterns.
+See [references/CHECKLIST.md](references/CHECKLIST.md) on demand when detailed mocking or edge-case patterns are needed.
 
 | Rule | Implementation |
 |------|----------------|
@@ -216,16 +216,16 @@ Do not define mutable fixtures as class fields or in `@BeforeEach`; shared mutab
 
 Repeat this cycle:
 
-See [references/COMMANDS.md](references/COMMANDS.md) for full Maven, Gradle, and `diff-cover` commands.
+See [references/COMMANDS.md](references/COMMANDS.md) on demand for full Maven, Gradle, and `diff-cover` commands.
 
 ### Step 1: Run tests with coverage
 
 ```bash
 # Maven
-mvn clean verify -pl <module>
+mvn -B --no-transfer-progress clean verify -pl <module>
 
 # Gradle
-./gradlew test jacocoTestReport
+./gradlew --console=plain test jacocoTestReport
 ```
 
 ### Step 2: Check delta coverage
@@ -261,7 +261,7 @@ For each missing line:
 
 ## Phase 5: Self-Review
 
-Apply [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md) to generated tests.
+Apply [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md) to generated tests (load on demand if not already in context).
 
 ### Checklist
 
@@ -327,9 +327,9 @@ Manual intervention required.
 
 | Action | Maven | Gradle |
 |--------|-------|--------|
-| Run tests | `mvn test` | `./gradlew test` |
-| Coverage report | `mvn verify` | `./gradlew jacocoTestReport` |
-| Specific test | `mvn test -Dtest=MyTest` | `./gradlew test --tests MyTest` |
+| Run tests | `mvn -B --no-transfer-progress test` | `./gradlew --console=plain test` |
+| Coverage report | `mvn -B --no-transfer-progress verify` | `./gradlew --console=plain jacocoTestReport` |
+| Specific test | `mvn -B --no-transfer-progress test -Dtest=MyTest` | `./gradlew --console=plain test --tests MyTest` |
 
 ### Test naming
 

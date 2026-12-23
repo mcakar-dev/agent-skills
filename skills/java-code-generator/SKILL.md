@@ -40,12 +40,10 @@ Code Generation Progress:
    > "Which Jira/GitHub Issue Key are we implementing? (optional — skip if not tracked by an issue)"
 
 2. **Check for Technical Design Document (if Issue Key provided):**
-   ```bash
-   find <workspace_root>/ai -name "doc_*_ENG.md" 2>/dev/null | head -5
-   ```
+   Inspect only `<workspace_root>/ai/<ISSUE_KEY>/document/` for `doc_<ISSUE_KEY>_*.md` (do **not** scan other issues).
 
 3. **Decision tree:**
-   - **IF Issue Key provided and document exists** at `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_ENG.md`: Analyze requirements from document.
+   - **IF Issue Key provided and a matching document exists** (e.g., `doc_<ISSUE_KEY>_ENG.md` or `doc_<ISSUE_KEY>_TR.md`): Read that file for requirements.
    - **ELSE:** Analyze the user prompt directly for requirements.
 
 > [!CAUTION]
@@ -53,14 +51,15 @@ Code Generation Progress:
 
 ### Analyze existing codebase
 
+Read existing project instruction/profile files first (`AGENTS.md`, `.github/copilot-instructions.md`, or user-referenced `*.instructions.md`). Only if those files do not cover the needed conventions, inspect **1** representative file per layer:
+
 ```bash
-# Find existing patterns
-find <workspace_root>/src -name "*Controller.java" | head -3
-find <workspace_root>/src -name "*Service.java" | head -3
-find <workspace_root>/src -name "*Repository.java" | head -3
+find <workspace_root> -path "*/src/main/*" -name "*Controller.java" | head -1
+find <workspace_root> -path "*/src/main/*" -name "*Service.java" | head -1
+find <workspace_root> -path "*/src/main/*" -name "*Repository.java" | head -1
 ```
 
-Analyze to understand:
+Analyze only what is not already documented:
 - Package structure conventions
 - Naming patterns
 - Existing validation approach (Jakarta vs Javax)
@@ -70,7 +69,7 @@ Analyze to understand:
 
 > [!IMPORTANT]
 > * **Adapt to existing project patterns.** Do not introduce new conventions unless explicitly requested (including existing explicit static import conventions).
-> * **Apply Clean Architecture and SOLID principles** — see [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md) and [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md).
+> * **Apply Clean Architecture and SOLID principles** — follow [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md) and [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md) as baseline standards; load heavier detailed references (`CODING_RULES.md`, `CHECKLIST.md`) on demand rather than bulk-preloading all references.
 
 ---
 
@@ -104,7 +103,7 @@ Identify required components:
 
 ### Method signature review
 
-Before finalizing method signatures and DTO shapes, check against the Feature Envy and Primitive Obsession rules in [references/CODING_RULES.md](references/CODING_RULES.md). Avoid multi-primitive parameter lists (e.g., `sendEmail(String, String, String)`) and methods operating mostly on another class's data. If the **java-code-reviewer** skill is also installed, its `references/PATTERNS.md` has additional examples.
+Before finalizing method signatures and DTO shapes, check against Feature Envy and Primitive Obsession (consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand when introducing multi-parameter methods or new DTOs). Avoid multi-primitive parameter lists (e.g., `sendEmail(String, String, String)`) and methods operating mostly on another class's data. If the **java-code-reviewer** skill is also installed, its `references/PATTERNS.md` has additional examples.
 
 ### Propose file structure
 
@@ -182,7 +181,7 @@ public interface UserMapper {
 
 ### Step B: Red Phase (Write Failing Tests)
 
-See [references/CHECKLIST.md](references/CHECKLIST.md) for the full mocking/assertion/immutability rule set. If the **java-unit-test-writer** skill is also installed, it can be invoked afterward for broader delta-coverage test generation on existing/staged code.
+Consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand if detailed mocking/assertion/immutability rules are needed. If the **java-unit-test-writer** skill is also installed, it can be invoked afterward for broader delta-coverage test generation on existing/staged code.
 
 **Test structure:**
 ```java
@@ -236,8 +235,8 @@ class UserServiceImplTest {
 
 **Run tests - they MUST fail:**
 ```bash
-mvn test -Dtest=*Test          # Maven
-./gradlew test --tests "*Test" # Gradle
+mvn -B --no-transfer-progress test -Dtest="*Test"   # Maven
+./gradlew --console=plain test --tests "*Test"      # Gradle
 ```
 
 ### Step C: Green Phase (Implementation)
@@ -302,7 +301,7 @@ public class UserNotFoundException extends RuntimeException {
 
 ### Step D: Refactor
 
-Apply code review protocols. See [references/CODING_RULES.md](references/CODING_RULES.md).
+Apply code review protocols (consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand if edge-case refactor rules are needed).
 
 | Check | Action |
 |-------|--------|
@@ -361,10 +360,10 @@ public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserReq
 
 ```bash
 # Maven (append -pl <module> for multi-module builds)
-mvn clean verify
+mvn -B --no-transfer-progress clean verify
 
 # Gradle
-./gradlew check jacocoTestReport
+./gradlew --console=plain check jacocoTestReport
 ```
 
 **Decision tree:**
@@ -381,7 +380,7 @@ mvn clean verify
 
 ## Phase 5: Self-Review
 
-Apply [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md), [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md), and [references/CODING_RULES.md](references/CODING_RULES.md) to all generated code. If the **java-code-reviewer** skill is also installed, run its Phase 2 checklist (P1–P6) before proceeding to Phase 6.
+Apply [references/SHARED_JAVA_CODING.md](references/SHARED_JAVA_CODING.md) and [references/SHARED_JAVA_TESTING.md](references/SHARED_JAVA_TESTING.md) (reuse if already in context), and consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand for complex patterns. If the **java-code-reviewer** skill is also installed, run its Phase 2 checklist (P1–P6) before proceeding to Phase 6.
 
 ### Checklist
 

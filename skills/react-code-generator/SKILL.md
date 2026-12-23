@@ -40,12 +40,10 @@ React Code Generation Progress:
    > "Which Jira/GitHub Issue Key are we implementing? (optional — skip if not tracked by an issue)"
 
 2. **Check for Technical Design Document (if Issue Key provided):**
-   ```bash
-   find <workspace_root>/ai -name "doc_*_ENG.md" 2>/dev/null | head -5
-   ```
+   Inspect only `<workspace_root>/ai/<ISSUE_KEY>/document/` for `doc_<ISSUE_KEY>_*.md` (do **not** scan other issues).
 
 3. **Decision tree:**
-   - **IF Issue Key provided and document exists** at `<workspace_root>/ai/<ISSUE_KEY>/document/doc_<ISSUE_KEY>_ENG.md`: Analyze requirements from document.
+   - **IF Issue Key provided and a matching document exists** (e.g., `doc_<ISSUE_KEY>_ENG.md` or `doc_<ISSUE_KEY>_TR.md`): Read that file for requirements.
    - **ELSE:** Analyze the user prompt directly for requirements.
 
 > [!CAUTION]
@@ -53,7 +51,7 @@ React Code Generation Progress:
 
 ### Inspect existing project conventions
 
-Read `package.json`, `tsconfig.json`, and representative files in `src/` to detect:
+Read existing project instruction/profile files first (`AGENTS.md`, `.github/copilot-instructions.md`, or user-referenced `*.instructions.md`). Only if those files do not cover the needed conventions, inspect `package.json`, `tsconfig.json`, and 1–2 representative files in `src/` to detect:
 - **Framework & bundler:** Vite, Next.js (App/Pages Router), Remix, etc.
 - **Test runner & libraries:** Vitest vs Jest, RTL, `@testing-library/user-event`, MSW
 - **Data fetching & forms:** TanStack Query, SWR, native `fetch`/Axios, React Hook Form + Zod
@@ -61,7 +59,7 @@ Read `package.json`, `tsconfig.json`, and representative files in `src/` to dete
 
 > [!IMPORTANT]
 > * **Adapt to existing project patterns.** Match established folder layout, test runner, and naming conventions instead of introducing conflicting tools.
-> * **Apply Clean Architecture, React 18/19, and SOLID standards** — see [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md) and [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md).
+> * **Apply Clean Architecture, React 18/19, and SOLID standards** — follow [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md) and [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md) as baseline standards; load detailed references (`CHECKLIST.md`, `CODING_RULES.md`) on demand rather than bulk-preloading all references.
 
 ---
 
@@ -134,7 +132,7 @@ export type AsyncState<T> =
 
 ### Step B: Red Phase (Write Failing Tests)
 
-See [references/CHECKLIST.md](references/CHECKLIST.md) for the full TDD, RTL query hierarchy, isolation, and async test checklist.
+Consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand if detailed TDD, RTL query hierarchy, isolation, or async test rules are needed.
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -191,7 +189,7 @@ Implement minimal, clean modules that satisfy every failing test:
 
 ### Step D: Refactor
 
-Refine implementation against [references/CODING_RULES.md](references/CODING_RULES.md):
+Refine implementation (consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand when refactoring complex hooks, types, or JSX):
 
 | Check | Action |
 |-------|--------|
@@ -244,7 +242,7 @@ npx vitest run --coverage
 
 ## Phase 5: Self-Review
 
-Audit all generated files against [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md), [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md), and [references/CODING_RULES.md](references/CODING_RULES.md). If **react-code-reviewer** is installed, also run its P1–P4 review checks.
+Audit all generated files against [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md) and [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md) (reuse if already in context), and consult [references/CODING_RULES.md](references/CODING_RULES.md) on demand for edge-case patterns. If **react-code-reviewer** is installed, also run its P1–P4 review checks.
 
 | Principle / Rule | Verification |
 |------------------|--------------|

@@ -9,7 +9,7 @@ description: Generates production-ready technical blog posts following Jekyll fo
 
 Senior Technical Writer with extensive Senior Software Developer experience. Goal: produce high-quality, production-ready software engineering articles.
 
-**Style Consistency:** Follow [references/STYLE_GUIDE.md](references/STYLE_GUIDE.md), [references/EXAMPLES.md](references/EXAMPLES.md), [assets/article-template.md](assets/article-template.md), and any existing posts in `<workspace_root>/_posts/`.
+**Style Consistency:** Follow [references/STYLE_GUIDE.md](references/STYLE_GUIDE.md) and [assets/article-template.md](assets/article-template.md) (consult [references/EXAMPLES.md](references/EXAMPLES.md) on demand when a concrete section example is needed). Do **not** scan unrelated historical posts in `<workspace_root>/_posts/` unless the user explicitly provides a reference post.
 
 ---
 
@@ -76,7 +76,7 @@ Before generating any content, follow the article structure:
 - Conversational but authoritative ("Let's break it down."), using "You" and "We" and avoiding stiff academic phrasing.
 - Numbered bold section headings (`## **1. Section Name**`), `---` section separators, `*italic*` for first key-term mentions, `**bold**` for core concepts.
 
-See [references/STYLE_GUIDE.md](references/STYLE_GUIDE.md) and [references/EXAMPLES.md](references/EXAMPLES.md).
+Follow [references/STYLE_GUIDE.md](references/STYLE_GUIDE.md) (consult [references/EXAMPLES.md](references/EXAMPLES.md) on demand if needed).
 
 ---
 

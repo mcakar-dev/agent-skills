@@ -68,7 +68,7 @@ Ignore these patterns:
 
 ## Phase 2: Analysis
 
-Evaluate every script against [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md) and [references/CHECKLIST.md](references/CHECKLIST.md).
+Evaluate every script against [references/SHARED_BASH_STANDARDS.md](references/SHARED_BASH_STANDARDS.md). Consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand for categories touched by the diff rather than preloading every reference upfront.
 
 ### Static checks (run when available)
 

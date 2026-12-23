@@ -10,26 +10,26 @@ Quick reference for test execution and coverage analysis.
 
 ```bash
 # All tests
-mvn test
+mvn -B --no-transfer-progress test
 
 # Specific module
-mvn test -pl <module-name>
+mvn -B --no-transfer-progress test -pl <module-name>
 
 # Specific test class
-mvn test -Dtest=MyServiceTest
+mvn -B --no-transfer-progress test -Dtest=MyServiceTest
 
 # Specific test method
-mvn test -Dtest=MyServiceTest#givenValidUser_whenSave_thenReturnsId
+mvn -B --no-transfer-progress test -Dtest=MyServiceTest#givenValidUser_whenSave_thenReturnsId
 
 # Skip tests
-mvn install -DskipTests
+mvn -B --no-transfer-progress install -DskipTests
 ```
 
 ### Generate coverage
 
 ```bash
 # Run tests with JaCoCo
-mvn clean verify
+mvn -B --no-transfer-progress clean verify
 
 # JaCoCo report location
 target/site/jacoco/jacoco.xml
@@ -44,23 +44,23 @@ target/site/jacoco/index.html
 
 ```bash
 # All tests
-./gradlew test
+./gradlew --console=plain test
 
 # Specific test class
-./gradlew test --tests MyServiceTest
+./gradlew --console=plain test --tests MyServiceTest
 
 # Specific test method
-./gradlew test --tests "MyServiceTest.givenValidUser*"
+./gradlew --console=plain test --tests "MyServiceTest.givenValidUser*"
 
 # With info output
-./gradlew test --info
+./gradlew --console=plain test --info
 ```
 
 ### Generate coverage
 
 ```bash
 # Run tests with JaCoCo
-./gradlew test jacocoTestReport
+./gradlew --console=plain test jacocoTestReport
 
 # JaCoCo report location
 build/reports/jacoco/test/jacocoTestReport.xml
@@ -159,5 +159,5 @@ test {
 |-------|----------|
 | No coverage report | Ensure JaCoCo plugin is configured |
 | diff-cover not found | `pip install diff-cover` |
-| Missing lines in report | Run `mvn clean verify` (not just `test`) |
+| Missing lines in report | Run `mvn -B --no-transfer-progress clean verify` (not just `test`) |
 | Gradle XML not generated | Add `xml.required = true` to config |

@@ -20,7 +20,6 @@ Activate when the user wants to:
 Copy this checklist and track progress:
 ```
 Document Generation Progress:
-- [ ] Phase 0: Check existing examples
 - [ ] Phase 1: Input, Language & Validation
 - [ ] Phase 2: Architecture Interrogation
 - [ ] Phase 3: Generate Documents
@@ -29,20 +28,12 @@ Document Generation Progress:
 
 ---
 
-## Phase 0: Check existing examples
+## Phase 1: Input, Language & Validation
 
 > **`<workspace_root>`**: Active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
 
-1. Search for existing documents:
-   ```bash
-   find <workspace_root>/ai \( -name "doc_*_ENG.md" -o -name "doc_*_TR.md" \) 2>/dev/null | head -5
-   ```
-
-2. If found, analyze structure for consistency with new documents.
-
----
-
-## Phase 1: Input, Language & Validation
+> [!NOTE]
+> Rely directly on this skill's rules and templates (`assets/template-eng.md`, `assets/template-tr.md`). Do **not** scan or load unrelated historical documents unless the user explicitly provides a reference file.
 
 ### Gather inputs
 

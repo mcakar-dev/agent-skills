@@ -77,7 +77,7 @@ Ignore these patterns:
 
 ## Phase 2: Analysis
 
-Evaluate every change against these criteria. See [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md), [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md), and [references/CHECKLIST.md](references/CHECKLIST.md) for detailed rules.
+Evaluate every change against [references/SHARED_REACT_CODING.md](references/SHARED_REACT_CODING.md) and [references/SHARED_REACT_TESTING.md](references/SHARED_REACT_TESTING.md). Consult [references/CHECKLIST.md](references/CHECKLIST.md) on demand for categories touched by the diff rather than preloading every reference upfront.
 
 ### Priority order
 
@@ -107,7 +107,7 @@ Evaluate every change against these criteria. See [references/SHARED_REACT_CODIN
 
 ### Anti-patterns
 
-See [references/PATTERNS.md](references/PATTERNS.md) for common anti-patterns and fixes.
+Consult [references/PATTERNS.md](references/PATTERNS.md) on demand only when verifying a suspected anti-pattern in the diff.
 
 ---
 
