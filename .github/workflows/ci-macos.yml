@@ -1,0 +1,42 @@
+name: CI (macOS)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'skills/**/scripts/**'
+      - '.github/workflows/ci-macos.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'skills/**/scripts/**'
+      - '.github/workflows/ci-macos.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-macos:
+    name: Test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run installer test suite
+        run: |
+          bash scripts/test_install_skills_interactive.sh
+
+      - name: Run sync and validator test suite
+        run: |
+          bash scripts/test_validate_and_sync.sh
