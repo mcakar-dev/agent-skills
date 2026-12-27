@@ -12,7 +12,7 @@ A collection of reusable AI agent skills for agentic IDEs. Each skill defines a 
 | `blog-post-writer` | Generates production-ready technical blog posts following Jekyll format |
 | `blog-post-reviewer` | Reviews technical blog posts for OOP/SOLID violations, Clean Code, and technical accuracy |
 | `commit-message-generator` | Generates conventional commit messages by analyzing staged git changes |
-| `demo-generator` | Generates silent, zero-install 16:9 animated sprint review presentations (HTML/CSS/JS with 3D diorama visuals) for non-technical stakeholders |
+| `demo-generator` | Generates silent-first, voiceover-ready, zero-install 16:9 animated sprint review presentations (HTML/CSS/JS, 3D diorama visuals, optional narration splitter) for non-technical stakeholders |
 | `document-generator` | Generates Technical Design Documents (TDD) in English and Turkish |
 | `eng-to-tr-translator` | Translates English text to Turkish while preserving technical terms |
 | `java-code-generator` | Generates Java code following TDD and Clean Architecture principles |
@@ -48,11 +48,12 @@ Skills that produce file artifacts write their output under a unified `ai/` dire
 ├── integration/       — Consumer-facing API integration guides (TR, ENG, or both)
 │   ├── <slug>-integration-guide_ENG.md
 │   └── <slug>-integration-guide_TR.md
-└── demo/              — Animated 16:9 sprint review presentations (optional inline TR/EN toggle for TR+ENG)
+└── demo/              — Animated 16:9 sprint review presentations (silent-first, voiceover-ready, optional TR/EN toggle)
     ├── index.html
     ├── style.css
     ├── app.js
-    └── assets/        — Cohesive textless 3D diorama scene images (scene*.png)
+    ├── voiceover-script.md  — Ready-to-paste single-run TTS narration script & Style Instruction
+    └── assets/        — Cohesive textless 3D diorama scene images (scene*.png) + optional audio/ with audio-manifest.js
 ```
 
 > `<workspace_root>` is the active IDE workspace root folder if available; otherwise the active git repository root (`git rev-parse --show-toplevel`).
@@ -92,7 +93,7 @@ blog-post-writer  ──►  blog-post-reviewer
 | React unit tests & coverage green | `react-unit-test-writer` | `*.test.tsx` / `*.test.ts` + coverage | `commit-message-generator` |
 | Shell script requested | `bash-script-generator` | `<script>.sh` + tests | `bash-script-reviewer` |
 | Script changes staged | `bash-script-reviewer` | `review-<timestamp>.md` | `commit-message-generator` |
-| Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js`, `assets/*.png` (`TR`, `ENG`, or `TR+ENG` toggle) | — |
+| Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js`, `voiceover-script.md`, `assets/*.png`, optional `assets/audio/` (`TR`, `ENG`, or `TR+ENG` toggle) | — |
 | Blog post requested | `blog-post-writer` | `_posts/<YYYY-MM-DD>-<slug>.md` | `blog-post-reviewer` |
 
 ## Supported IDEs

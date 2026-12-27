@@ -775,6 +775,190 @@ assert_passes \
     bash "$DOC_VALIDATOR" "$doc_md_link"
 
 # ==============================================================================
+# split-narration.py Tests
+# ==============================================================================
+
+echo ""
+echo "━━━ split-narration.py Tests ━━━"
+echo ""
+
+NARRATION_SPLITTER="${REPO_ROOT_DIR}/skills/demo-generator/scripts/split-narration.py"
+readonly NARRATION_SPLITTER
+
+audio_test_dir="${TEST_ROOT}/narration_single"
+audio_tr_dir="${TEST_ROOT}/narration_bilingual/tr"
+audio_en_dir="${TEST_ROOT}/narration_bilingual/en"
+audio_neutral_dir="${TEST_ROOT}/narration_neutral"
+mkdir -p "$audio_test_dir" "$audio_tr_dir" "$audio_en_dir" "$audio_neutral_dir"
+
+python3 - "$audio_test_dir" "$audio_tr_dir" "$audio_en_dir" "$audio_neutral_dir" <<'PYEOF'
+import math, os, struct, sys, wave
+
+def write_synth_wav(path, seg_durs, gap_dur=0.6, sr=8000, silent_only=False):
+    samples = []
+    amp = 0 if silent_only else 12000
+    for idx, dur in enumerate(seg_durs):
+        n = int(sr * dur)
+        for i in range(n):
+            val = int(amp * math.sin(2.0 * math.pi * 440.0 * i / sr)) if amp else 0
+            samples.append(val)
+        if idx < len(seg_durs) - 1:
+            samples.extend([0] * int(sr * gap_dur))
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+
+single_dir, tr_dir, en_dir, neutral_dir = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+write_synth_wav(os.path.join(single_dir, "narration.wav"), [2.0, 2.5, 3.0, 2.2, 2.1])
+write_synth_wav(os.path.join(single_dir, "continuous.wav"), [5.0], gap_dur=0.0)
+write_synth_wav(os.path.join(single_dir, "silent.wav"), [3.0], silent_only=True)
+write_synth_wav(os.path.join(tr_dir, "narration.wav"), [2.0, 2.2, 2.4, 2.1, 2.0])
+write_synth_wav(os.path.join(en_dir, "narration.wav"), [2.0, 2.1, 2.3, 2.0, 2.0])
+write_synth_wav(os.path.join(neutral_dir, "narration.wav"), [2.0, 2.2, 2.4, 2.1, 2.0])
+
+with open(os.path.join(single_dir, "voiceover-script.md"), "w", encoding="utf-8") as fh:
+    fh.write(
+        "<!-- VOICEOVER_SCRIPT -->\n```text   \n"
+        "Scene one text here.\n\n"
+        "Scene two has slightly more words.\n\n"
+        "Scene three is the longest paragraph in this fixture.\n\n"
+        "Scene four compares both.\n\n"
+        "Scene five summarizes impact.\n```   \n"
+    )
+
+with open(os.path.join(os.path.dirname(tr_dir), "voiceover-script.md"), "w", encoding="utf-8") as fh:
+    fh.write(
+        "<!-- VOICEOVER_SCRIPT:TR -->\n```text\n"
+        "Birinci sahne metni.\n\n"
+        "Ikinci sahne metni biraz uzun.\n\n"
+        "Ucuncu sahne metni burada yer alir.\n\n"
+        "Dorduncu sahne karsilastirma.\n\n"
+        "Besinci sahne sonuc.\n```\n\n"
+        "<!-- VOICEOVER_SCRIPT:EN -->\n```text\n"
+        "First.\n\nSecond.\n\nThird.\n\nFourth.\n\nFifth.\n```\n"
+    )
+PYEOF
+
+record_py_check() {
+    local test_name="$1"
+    shift
+    if "$@"; then
+        PASS_COUNT=$((PASS_COUNT + 1))
+        echo "✅ PASS: ${test_name}"
+    else
+        FAIL_COUNT=$((FAIL_COUNT + 1))
+        echo "❌ FAIL: ${test_name}"
+    fi
+}
+
+# 1. Single-language WAV + script (with trailing spaces on fence) splits cleanly and writes manifest
+assert_passes \
+    "given_single_lang_narration_when_split_then_writes_five_scenes" \
+    python3 "$NARRATION_SPLITTER" "${audio_test_dir}/narration.wav" --scenes 5 --script "${audio_test_dir}/voiceover-script.md"
+
+record_py_check \
+    "given_single_lang_split_when_checked_then_duration_and_manifest_match" \
+    python3 - "$audio_test_dir" <<'PYEOF'
+import json, os, re, sys, wave
+base = sys.argv[1]
+with wave.open(os.path.join(base, "narration.wav"), "rb") as w:
+    src_dur = w.getnframes() / float(w.getframerate())
+total = 0.0
+for i in range(1, 6):
+    p = os.path.join(base, "scene{0}.wav".format(i))
+    assert os.path.isfile(p), "Missing " + p
+    with wave.open(p, "rb") as w:
+        total += w.getnframes() / float(w.getframerate())
+assert abs(total - src_dur) < 1e-3, "Duration mismatch: {0} vs {1}".format(total, src_dur)
+manifest_path = os.path.join(base, "audio-manifest.js")
+assert os.path.isfile(manifest_path), "Missing audio-manifest.js"
+raw = open(manifest_path, "r", encoding="utf-8").read()
+m = re.search(r"window\.__AUDIO_MANIFEST\s*=\s*(\{.*\})\s*;?\s*$", raw, re.DOTALL)
+assert m, "Invalid audio-manifest.js format"
+data = json.loads(m.group(1))
+assert data.get("default") == ["scene1.wav", "scene2.wav", "scene3.wav", "scene4.wav", "scene5.wav"], data
+PYEOF
+
+# 2. Bilingual tr/ then en/ splits auto-infer languages and merge BOTH keys into audio-manifest.js
+assert_passes \
+    "given_bilingual_tr_narration_when_split_then_infers_tr_and_writes_scenes" \
+    python3 "$NARRATION_SPLITTER" "${audio_tr_dir}/narration.wav" --scenes 5 --script "${TEST_ROOT}/narration_bilingual/voiceover-script.md" --json
+
+assert_passes \
+    "given_bilingual_en_narration_when_split_then_merges_manifest_preserving_tr" \
+    python3 "$NARRATION_SPLITTER" "${audio_en_dir}/narration.wav" --scenes 5 --script "${TEST_ROOT}/narration_bilingual/voiceover-script.md" --json
+
+record_py_check \
+    "given_bilingual_manifest_when_checked_then_contains_tr_and_en_keys" \
+    python3 - "${TEST_ROOT}/narration_bilingual/audio-manifest.js" <<'PYEOF'
+import json, re, sys
+raw = open(sys.argv[1], "r", encoding="utf-8").read()
+m = re.search(r"window\.__AUDIO_MANIFEST\s*=\s*(\{.*\})\s*;?\s*$", raw, re.DOTALL)
+assert m, "Invalid bilingual audio-manifest.js"
+data = json.loads(m.group(1))
+assert data.get("tr") == ["tr/scene1.wav", "tr/scene2.wav", "tr/scene3.wav", "tr/scene4.wav", "tr/scene5.wav"], data
+assert data.get("en") == ["en/scene1.wav", "en/scene2.wav", "en/scene3.wav", "en/scene4.wav", "en/scene5.wav"], data
+PYEOF
+
+# 3. Bilingual script without --lang from neutral directory fails cleanly
+assert_fails_with \
+    "given_bilingual_script_without_lang_when_split_then_fails_cleanly" \
+    "--lang" \
+    python3 "$NARRATION_SPLITTER" "${audio_neutral_dir}/narration.wav" --scenes 5 --script "${TEST_ROOT}/narration_bilingual/voiceover-script.md"
+
+# 4. --cuts + --dry-run --json returns valid JSON and writes no files
+dry_dir="${TEST_ROOT}/narration_dry"
+mkdir -p "$dry_dir"
+record_py_check \
+    "given_explicit_cuts_and_dry_run_when_run_then_outputs_json_without_writing" \
+    python3 - "$NARRATION_SPLITTER" "${audio_test_dir}/narration.wav" "$dry_dir" <<'PYEOF'
+import json, os, subprocess, sys
+splitter, src, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+proc = subprocess.run(
+    [sys.executable, splitter, src, "--scenes", "5", "--out-dir", out_dir, "--cuts", "2.3,5.4,9.0,11.8", "--dry-run", "--json"],
+    capture_output=True, text=True, check=True
+)
+d = json.loads(proc.stdout)
+assert d["dry_run"] is True and d["mode"] == "explicit-cuts" and os.listdir(out_dir) == []
+PYEOF
+
+# 5. Pre-fade boundary RMS warning is still emitted even with large --fade-ms
+fade_warn_dir="${TEST_ROOT}/narration_fade_warn"
+mkdir -p "$fade_warn_dir"
+record_py_check \
+    "given_mid_tone_cut_with_large_fade_when_split_then_warns_prefade_rms" \
+    python3 - "$NARRATION_SPLITTER" "${audio_test_dir}/continuous.wav" "$fade_warn_dir" <<'PYEOF'
+import json, subprocess, sys
+splitter, src, out_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+proc = subprocess.run(
+    [sys.executable, splitter, src, "--scenes", "2", "--out-dir", out_dir, "--cuts", "2.5", "--fade-ms", "80", "--no-manifest", "--json"],
+    capture_output=True, text=True, check=True
+)
+d = json.loads(proc.stdout)
+assert len(d["warnings"]) >= 1, "Expected pre-fade RMS warning, got none"
+PYEOF
+
+# 6. Duplicate/too-close --cuts producing a 0-frame segment fails cleanly
+assert_fails_with \
+    "given_zero_frame_cut_when_split_then_fails_cleanly" \
+    "0-frame" \
+    python3 "$NARRATION_SPLITTER" "${audio_test_dir}/continuous.wav" --scenes 3 --cuts 2.5000,2.50001 --no-manifest
+
+# 7. Silent WAV fails cleanly
+assert_fails_with \
+    "given_silent_wav_when_split_then_fails_cleanly" \
+    "silent" \
+    python3 "$NARRATION_SPLITTER" "${audio_test_dir}/silent.wav" --scenes 5
+
+# 8. Invalid --scenes 1 fails cleanly
+assert_fails_with \
+    "given_invalid_scene_count_when_split_then_fails_cleanly" \
+    "--scenes must be >= 2" \
+    python3 "$NARRATION_SPLITTER" "${audio_test_dir}/narration.wav" --scenes 1
+
+# ==============================================================================
 # Results
 # ==============================================================================
 

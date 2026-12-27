@@ -12,7 +12,7 @@ Stakeholders should recognize the presentation format immediately while feeling 
 | 5 scenes / 58 seconds default structure | Scene titles, story beats, and Scene 2–3 **upper interactive band** design (`top: 68px; max-height: 148px;`) |
 | Pixar / claymation 3D diorama aesthetic | Domain-native interaction & interactive proof (phone, email, search card, receipt, approval board, rail, etc.) |
 | Navy-glass surface, semantic palette, signboard + bottom pills + single-line subtitles | Realistic sample values, categories, and scenarios |
-| Standard bottom control bar (`Play/Pause`, scrubber, chapters, speed, `CC`, fullscreen) | Optional inline `TR / EN` button (only when `TR+ENG` is requested) |
+| Standard bottom control bar (`Play/Pause`, scrubber, chapters, speed, `CC`, fullscreen) | Conditional Mute button (when optional audio exists) and inline `TR / EN` button (only when `TR+ENG` is requested) |
 
 > **Anti-Monotony & Anti-Rail-Default Rule:** The Scene 2–3 upper interactive band is an **open creative zone**, NOT a mandatory conveyor belt. Use tracks/rails **only** when items genuinely flow, queue, split, or filter over time. Otherwise design the domain's natural visual mechanism inside the shared navy-glass harmony contract (see `PLAYER-ARCHITECTURE.md`), and present a **1-sentence design rationale** in Phase 1.
 
@@ -59,12 +59,14 @@ When a source document solves more than one issue (e.g., a stakeholder-visible r
 - **Ask in Phase 1** which problem(s) should be featured instead of cramming everything into 58 seconds.
 - Default to keeping a single clear narrative arc so non-technical stakeholders follow effortlessly.
 
-## 6. Single-Line Subtitle Budget
+## 6. Single-Line Subtitle Budget & 1-to-1 Voiceover Parity
 
 Subtitles sit inside a single crisp line at the bottom of the `1280×720` stage (`font-size: 17.5px`, `max-width: 1180px`, `white-space: nowrap`):
 
 - Provide **2 subtitle beats per scene** (splitting each scene roughly in half).
 - Keep every subtitle **≤ 98 characters** (ideally 70–95 characters) so it never wraps or overflows at `1280px` width. When `TR+ENG` is selected, **both** the `TR` and `ENG` beats must independently satisfy `≤ 98 characters`.
+- **Single Source of Truth with `voiceover-script.md`:** Each scene's narration paragraph MUST equal `Beat 1 + " " + Beat 2` **character-for-character** — never write separate paraphrased copy for captions vs. speech.
+- **Shared spoken/on-screen phrasing:** Avoid cryptic shorthand symbols (`≠`, `→`, `~`, `>`) inside subtitle/narration sentences so identical text reads cleanly both on screen and aloud. Keep standard digits and times (`08:00`, `7`, `113`, `100%`), which modern TTS engines read naturally.
 - Write natural spoken-style sentences without jargon or bullet fragments.
 
 ## 7. Controlled Exception Policy (Scenes & Duration)
