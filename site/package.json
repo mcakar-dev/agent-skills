@@ -1,0 +1,17 @@
+{
+  "name": "agent-skills-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "watch": "node src/build.mjs --watch",
+    "serve": "node src/serve.mjs",
+    "test": "node --test \"src/**/*.test.mjs\""
+  },
+  "dependencies": {
+    "marked": "^15.0.0"
+  }
+}

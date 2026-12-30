@@ -1,6 +1,8 @@
-# Agent Skills
+# <img src="site/src/assets/logo.svg" alt="Agent Skills logo" width="30" height="30" align="absmiddle" /> Agent Skills
 
-A collection of reusable AI agent skills for agentic IDEs. Each skill defines a structured workflow — complete with phases, checklists, and examples — that guides the agent to produce production-ready output consistently.
+A collection of reusable AI agent skills for AI coding agents (IDEs & CLIs). Each skill defines a structured workflow — complete with phases, checklists, and examples — that guides the agent to produce production-ready output consistently.
+
+> **Documentation & Interactive Installer:** [mcakar-dev.github.io/agent-skills](https://mcakar-dev.github.io/agent-skills/) — browse all skills, inspect composable chains, and build exact CLI install commands.
 
 ## Available Skills
 
@@ -96,7 +98,7 @@ blog-post-writer  ──►  blog-post-reviewer
 | Sprint review approaching | `demo-generator` | `index.html`, `style.css`, `app.js`, `voiceover-script.md`, `assets/*.png`, optional `assets/audio/` (`TR`, `ENG`, or `TR+ENG` toggle) | — |
 | Blog post requested | `blog-post-writer` | `_posts/<YYYY-MM-DD>-<slug>.md` | `blog-post-reviewer` |
 
-## Supported IDEs
+## Supported IDEs & CLIs
 
 | IDE | Flag Name | Global Path (`--scope global`, default) | Project Path (`--scope project`) |
 |-----|-----------|-----------------------------------------|----------------------------------|
@@ -211,6 +213,12 @@ bash scripts/test_validate_and_sync.sh
 ```
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs `bash -n`, `shellcheck`, `sync-shared.sh --check`, `validate-skills.sh`, and both test suites across Ubuntu and macOS.
+
+To test, build, or preview the static documentation site locally (Node.js 22+):
+
+```bash
+npm --prefix site test && npm --prefix site run build && npm --prefix site run serve
+```
 
 ## Shared Standards
 

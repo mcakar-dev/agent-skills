@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: Creates new Agent Skills for agentic IDEs following the open specification. Use when the user wants to create a new skill, scaffold a skill directory, write SKILL.md files, or validate skill authoring best practices.
+description: Creates new Agent Skills for AI coding agents following the open specification. Use when the user wants to create a new skill, scaffold a skill directory, write SKILL.md files, or validate skill authoring best practices.
 compatibility: Requires Bash 3.2+ for optional scaffolding script
 metadata:
   version: "2.0"
